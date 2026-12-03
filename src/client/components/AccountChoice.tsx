@@ -2,7 +2,7 @@ export type AccountKind = 'browser' | 'passkey';
 
 const OPTIONS: { kind: AccountKind; icon: string; title: string; text: () => string }[] = [
   { kind: 'browser', icon: '🦊', title: 'Browser wallet', text: () => 'MetaMask, Rabby… Your account goes wherever the wallet goes.' },
-  { kind: 'passkey', icon: '🔑', title: 'Passkey', text: () => `No app needed. Opens only on ${location.hostname}.` },
+  { kind: 'passkey', icon: '🔑', title: 'Passkey', text: () => `No app needed. Opens only on ${location.hostname}, so back up its recovery phrase.` },
 ];
 
 /** Which account receives the tips: an existing wallet (free to use anywhere) or a passkey wallet bound to this site. */

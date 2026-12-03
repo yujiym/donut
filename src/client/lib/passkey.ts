@@ -1,5 +1,7 @@
 import { CanisterClient, fetchPasskeySeed, storePasskeySeed } from '@zerc20/storage-sdk';
 import { accountKey, type Network } from '@zerc20/wallet-sdk';
+import { entropyToMnemonic, mnemonicToEntropy, validateMnemonic } from '@scure/bip39';
+import { wordlist } from '@scure/bip39/wordlists/english.js';
 import { privateKeyToAccount } from 'viem/accounts';
 
 // Changing this value changes the wallet. Keep it stable across releases.
@@ -86,4 +88,17 @@ export async function unlockPasskey(network: Promise<Network>, create = false) {
   const seed = await passkeySeed(client, prf);
   const account = passkeyAccount(seed);
   return { seed, account, credentialId: credential.rawId };
+}
+
+// The recovery phrase: the seed as 24 BIP-39 words, the convention of the zERC20 SDK (`accountKey` derives the public
+// account from these words), so a wallet given the phrase opens the same public account, and the phrase reopens the
+// whole zERC20 account here even without the passkey or this site.
+export const recoveryPhrase = (seed: Uint8Array) => entropyToMnemonic(seed, wordlist);
+
+export function seedFromPhrase(phrase: string): Uint8Array {
+  const words = phrase.trim().toLowerCase().split(/\s+/).join(' ');
+  if (words.split(' ').length !== 24 || !validateMnemonic(words, wordlist)) {
+    throw new Error('Enter the 24 words of your recovery phrase, in order.');
+  }
+  return mnemonicToEntropy(words, wordlist);
 }

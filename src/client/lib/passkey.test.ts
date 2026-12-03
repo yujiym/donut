@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodePayload, makeToken, profileMessage, readToken } from '../../shared/profile';
-import { authenticatePasskey, createPasskey, PasskeyNotFound, passkeyAccount, passkeySeed, prfOutput, prfSalt } from './passkey';
+import { mnemonicToAccount } from 'viem/accounts';
+import { authenticatePasskey, createPasskey, PasskeyNotFound, passkeyAccount, passkeySeed, prfOutput, prfSalt, recoveryPhrase, seedFromPhrase } from './passkey';
 import { CanisterClient, fetchPasskeySeed, storePasskeySeed } from '@zerc20/storage-sdk';
 
 vi.mock('@zerc20/storage-sdk', () => ({
@@ -113,5 +114,30 @@ describe('WebAuthn ceremonies', () => {
     get.mockResolvedValue(new Credential());
     await expect(createPasskey()).rejects.toThrow('supports PRF');
     expect(get).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('recovery phrase', () => {
+  it('is the seed as 24 words, and gives the seed back', () => {
+    const s = seed();
+    const phrase = recoveryPhrase(s);
+    expect(phrase.split(' ')).toHaveLength(24);
+    expect(seedFromPhrase(phrase)).toEqual(s);
+  });
+
+  it('opens the same public account in any wallet that imports it', () => {
+    const s = seed();
+    expect(mnemonicToAccount(recoveryPhrase(s)).address).toBe(passkeyAccount(s).address);
+  });
+
+  it('takes spacing and case loosely, but refuses wrong words', () => {
+    const s = seed();
+    const phrase = recoveryPhrase(s);
+    expect(seedFromPhrase(`  ${phrase.toUpperCase().split(' ').join('   ')} \n`)).toEqual(s);
+    expect(() => seedFromPhrase(phrase.split(' ').slice(0, 12).join(' '))).toThrow('24 words');
+    // A fixed seed, so the changed word fails the checksum every run, not 255 runs in 256.
+    const words = recoveryPhrase(new Uint8Array(32)).split(' ');
+    words[0] = 'ability';
+    expect(() => seedFromPhrase(words.join(' '))).toThrow('24 words');
   });
 });

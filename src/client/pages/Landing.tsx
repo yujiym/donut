@@ -26,6 +26,8 @@ export function Landing() {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // A passkey made just now has no backup yet: the Sign step points to it.
+  const [newPasskey, setNewPasskey] = useState(false);
   const wallets = useWallets();
   // Until the creator picks, an installed wallet is the default; without one, a passkey.
   const [choice, setKind] = useState<AccountKind | null>(null);
@@ -99,6 +101,7 @@ export function Landing() {
       history.replaceState(null, '', `/#${token}`);
       signedToken.current = token;
       setSigned({ token, profile });
+      if (wallet === 'create-passkey') setNewPasskey(true);
       setStatus('');
     } catch (e) {
       setStatus('');
@@ -175,6 +178,11 @@ export function Landing() {
           )}
           {status && <p className="text-ui text-muted">{status}</p>}
           {error && <p className="text-bad">{error}</p>}
+          {signed && newPasskey && (
+            <p className="text-ui text-warn">
+              🔐 Your passkey works only on {location.hostname}. <a href="/dashboard">Back up its recovery phrase</a> to keep access to your tips.
+            </p>
+          )}
           {signed && <Result profile={signed.profile} token={signed.token} look={look} />}
         </Step>
       </section>

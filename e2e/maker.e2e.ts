@@ -1,5 +1,7 @@
 import { test } from '@e2e-dev/web';
 import { expect } from 'e2e';
+import { hexToBytes, keccak256, stringToHex } from 'viem';
+import { recoveryPhrase } from '../src/client/lib/passkey';
 import { installWallet, isPhone } from './wallet';
 
 test('a creator makes their button on the top page, signs, and gets the code and link', async ({ app, browser, screen }) => {
@@ -45,6 +47,20 @@ test('a creator can choose a passkey instead of a browser wallet', async ({ app,
   await app.open('/dashboard');
   await screen.getByRole('button', 'Passkey').tap();
   await expect(screen.getByRole('button', 'Open with passkey')).toBeVisible();
+});
+
+test('a recovery phrase opens a passkey account without the passkey', async ({ app, browser, screen }) => {
+  // A fixed phrase for this test only, so every run opens (and registers) one testnet account, not a new one.
+  const phrase = recoveryPhrase(hexToBytes(keccak256(stringToHex('donut-e2e-recovery-phrase'))));
+  await app.open('/dashboard');
+  test.skip(await isPhone(browser), 'same at every size');
+  await screen.getByRole('button', 'Passkey').tap();
+  await screen.getByRole('button', 'Use recovery phrase').tap();
+  await screen.getByLabel('Recovery phrase').fill(phrase);
+  await screen.getByRole('button', 'Open with recovery phrase').tap();
+  await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
+  // It already has its words: the backup is for passkey sessions only.
+  await expect(screen.getByRole('heading', 'Recovery phrase')).toBeHidden();
 });
 
 // @e2e-dev/web 0.17.2's Browser fixture exposes no CDP session API.

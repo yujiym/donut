@@ -7,7 +7,7 @@ export function Withdraw({ session }: { session: CreatorSession }) {
   const spendable = session.wallet.balances().filter((b) => b.spendable > 0n);
   const [tokenK, setTokenK] = useState('');
   const [amount, setAmount] = useState('');
-  const [to, setTo] = useState<string>(session.kind === 'passkey' ? '' : session.address);
+  const [to, setTo] = useState<string>(session.kind === 'browser' ? session.address : '');
   const [quote, setQuote] = useState<FeeQuote | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
