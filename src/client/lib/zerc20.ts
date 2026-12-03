@@ -1,0 +1,231 @@
+import {
+  NATIVE,
+  type Network,
+  type Token,
+  Wallet,
+  WalletError,
+  accountId,
+  networkFromJson,
+  seedFromSignature,
+} from '@zerc20/wallet-sdk';
+import { type Address, type Hex, type WalletClient, bytesToHex, concatHex, erc20Abi, formatUnits, hexToBytes, isAddressEqual, parseUnits } from 'viem';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { type TipMessage, WRAP_CALLDATA_BYTES, deriveMsgKey, openTipMessage } from '../../shared/seal';
+import { api } from './api';
+import { ensureChain, publicClient } from './eth';
+import { idbGet, idbSet, persistAt } from './idb';
+
+export { accountId };
+export type { Token };
+
+let networkP: Promise<Network> | null = null;
+export function loadNetwork(): Promise<Network> {
+  networkP ??= api
+    .config()
+    .then(({ networkUrl }) => fetch(networkUrl))
+    .then((r) => r.text())
+    .then(networkFromJson);
+  return networkP;
+}
+
+export const tokenKey = (t: Pick<Token, 'chainId' | 'symbol'>) => `${t.chainId}:${t.symbol}`;
+
+export const CHAIN_NAMES: Record<string, string> = {
+  '1': 'Ethereum',
+  '8453': 'Base',
+  '42161': 'Arbitrum',
+  '56': 'BNB Chain',
+  '137': 'Polygon',
+  '11155111': 'Sepolia',
+  '84532': 'Base Sepolia',
+  '421614': 'Arbitrum Sepolia',
+  '97': 'BNB Testnet',
+  '80002': 'Polygon Amoy',
+};
+
+/** What a tipper pays with: the underlying asset's symbol (zUSDC is paid in USDC). */
+export const payingSymbol = (t: Token) => t.symbol.replace(/^z/, '');
+export const tokenLabel = (t: Token) => `${payingSymbol(t)} on ${CHAIN_NAMES[String(t.chainId)] ?? t.chainId}`;
+export const fmt = (amount: bigint, t: Token) => `${formatUnits(amount, t.decimals)} ${payingSymbol(t)}`;
+
+export function errorText(e: unknown): string {
+  if (e instanceof WalletError) {
+    const known: Partial<Record<string, string>> = {
+      'user-rejected': 'You declined it in your wallet.',
+      'insufficient-funds': 'Not enough funds for this amount.',
+      'wallet-in-use': 'This wallet is open in another tab.',
+      unavailable: 'A zERC20 service did not answer. Try again in a moment.',
+      'recipient-not-registered': 'This creator has not finished setting up zERC20.',
+    };
+    return known[e.code] ?? `${e.code}: ${e.message}`;
+  }
+  const m = e instanceof Error ? e.message : String(e);
+  if (/User rejected|denied/i.test(m)) return 'You declined it in your wallet.';
+  return m.split('\n')[0] ?? m;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Tipper: a throwaway zERC20 account per browser. It holds nothing and signs nothing on chain: it only finds the
+// creator's fresh burn address and tells them about the payment in storage. The tipper's own wallet sends the
+// approve + wrap, so no signature for a seed is asked of them.
+
+let tipperP: Promise<Wallet> | null = null;
+async function tipperWallet(): Promise<Wallet> {
+  tipperP ??= (async () => {
+    const network = await loadNetwork();
+    let key = await idbGet<{ privateKey: Hex; seed: Uint8Array }>('tipper:key');
+    if (!key) {
+      key = { privateKey: generatePrivateKey(), seed: crypto.getRandomValues(new Uint8Array(32)) };
+      await idbSet('tipper:key', key);
+    }
+    return Wallet.open({
+      network,
+      account: privateKeyToAccount(key.privateKey),
+      seed: key.seed,
+      persist: persistAt('tipper:state'),
+      take: true,
+    });
+  })().catch((e) => {
+    tipperP = null;
+    throw e;
+  });
+  return tipperP;
+}
+
+/** Starts the tipper's account in the background, as a tip form opens. */
+export const warmTipper = () => void tipperWallet().catch(() => {});
+
+export type TipStep = 'preparing' | 'burn-address' | 'switch-chain' | 'approve' | 'wrap' | 'confirming' | 'done';
+
+export async function tokensOf(keys: string[]): Promise<Token[]> {
+  const w = await tipperWallet();
+  const all = w.tokens();
+  return keys.map((k) => all.find((t) => tokenKey(t) === k)).filter((t): t is Token => !!t);
+}
+
+/** Pays `amount` (decimal text) of `token` to `creator` privately: into a fresh burn address of theirs. */
+export async function sendTip(opts: {
+  wc: WalletClient & { account: { address: Address } };
+  creator: Address;
+  token: Token;
+  amount: string;
+  /** A sealed tip message, appended to the wrap call's calldata, where the contract ignores it. */
+  message?: Uint8Array;
+  onStep: (s: TipStep) => void;
+}): Promise<Hex> {
+  const { wc, token, onStep } = opts;
+  const amount = parseUnits(opts.amount, token.decimals);
+  const network = await loadNetwork();
+  const chainCfg = network.chains.find((c) => c.chainId === token.chainId);
+  if (!chainCfg) throw new Error('This network does not have that chain');
+  const pc = publicClient(token.chainId, chainCfg.rpcUrls);
+  const payer = wc.account.address;
+
+  const native = isAddressEqual(token.underlying, NATIVE);
+  const balance = native
+    ? await pc.getBalance({ address: payer })
+    : await pc.readContract({ address: token.underlying, abi: erc20Abi, functionName: 'balanceOf', args: [payer] });
+  if (balance < amount) throw new Error(`Your wallet holds ${fmt(balance, token)}: not enough for this tip.`);
+
+  onStep('preparing');
+  const tipper = await tipperWallet();
+  const txs = await tipper.depositTransactions({
+    token,
+    amount,
+    to: accountId(opts.creator),
+    onStep: (s) => s === 'burn-address' && onStep('burn-address'),
+  });
+
+  onStep('switch-chain');
+  const chain = await ensureChain(wc, token.chainId);
+  let last: Hex = '0x';
+  for (const [i, tx] of txs.entries()) {
+    const isWrap = i === txs.length - 1;
+    onStep(isWrap ? 'wrap' : 'approve');
+    // Only a plain wrap(uint256,address) gets the message: anything else, we leave as the SDK made it.
+    const data =
+      isWrap && opts.message && (tx.data.length - 2) / 2 === WRAP_CALLDATA_BYTES
+        ? concatHex([tx.data, bytesToHex(opts.message)])
+        : tx.data;
+    last = await wc.sendTransaction({ account: payer, chain, to: tx.to, data, value: tx.value });
+    onStep('confirming');
+    const receipt = await pc.waitForTransactionReceipt({ hash: last });
+    if (receipt.status !== 'success') throw new Error(`Transaction ${last} reverted`);
+  }
+  onStep('done');
+  return last;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Creator: their own zERC20 account, under the browser wallet's address, with the seed from one signature.
+
+export interface CreatorSession {
+  wallet: Wallet;
+  address: Address;
+  msgKey: ReturnType<typeof deriveMsgKey>;
+}
+
+export async function openCreator(wc: WalletClient & { account: { address: Address } }): Promise<CreatorSession> {
+  const network = await loadNetwork();
+  const address = wc.account.address;
+  const fpKey = `donut:fingerprint:${address.toLowerCase()}`;
+  const expected = (localStorage.getItem(fpKey) as Hex | null) ?? undefined;
+  const { seed, fingerprint } = await seedFromSignature(wc, expected);
+  localStorage.setItem(fpKey, fingerprint);
+  const wallet = await Wallet.open({
+    network,
+    walletClient: wc,
+    seed,
+    persist: persistAt(`creator:${address.toLowerCase()}`),
+    take: true,
+  });
+  return { wallet, address, msgKey: deriveMsgKey(seed) };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Messages: read from the calldata of the transactions that paid the creator's own burn addresses. Only the creator
+// knows which deposits are theirs, so nothing has to be scanned or tried.
+
+export interface ReceivedMessage extends TipMessage {
+  id: string;
+  amount: string;
+  at: Date | null;
+}
+
+const MSG_CACHE = 'donut:messages:';
+
+export async function readMessages(session: CreatorSession): Promise<ReceivedMessage[]> {
+  const network = await loadNetwork();
+  const cacheKey = MSG_CACHE + session.address.toLowerCase();
+  const cache: Record<string, (TipMessage & { amount: string; at: string | null }) | null> = JSON.parse(
+    localStorage.getItem(cacheKey) ?? '{}',
+  );
+  const incoming = session.wallet.activity().filter((a) => (a.kind === 'deposited' || a.kind === 'received') && a.burnAddress);
+  for (const a of incoming) {
+    if (a.id in cache) continue;
+    let input: Hex;
+    let at: Date | null;
+    try {
+      const tx = await session.wallet.transaction(a);
+      const cfg = network.chains.find((c) => c.chainId === a.token.chainId);
+      if (!tx || !cfg) continue; // not on chain yet: try again next time
+      input = (await publicClient(a.token.chainId, cfg.rpcUrls).getTransaction({ hash: tx.hash })).input;
+      at = tx.at ?? a.at;
+    } catch {
+      continue; // an RPC failed: try again next time, rather than remembering "no message"
+    }
+    const tail = hexToBytes(input).subarray(WRAP_CALLDATA_BYTES);
+    let m: TipMessage | null = null;
+    try {
+      if (tail.length) m = openTipMessage(tail, session.msgKey.secret);
+    } catch {
+      // not a message sealed to us
+    }
+    cache[a.id] = m && { ...m, amount: fmt(a.amount, a.token), at: at?.toISOString() ?? null };
+  }
+  localStorage.setItem(cacheKey, JSON.stringify(cache));
+  return Object.entries(cache)
+    .filter((e): e is [string, TipMessage & { amount: string; at: string | null }] => !!e[1])
+    .map(([id, m]) => ({ id, text: m.text, from: m.from, amount: m.amount, at: m.at ? new Date(m.at) : null }))
+    .sort((x, y) => (y.at?.getTime() ?? 0) - (x.at?.getTime() ?? 0));
+}
