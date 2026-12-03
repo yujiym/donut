@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { Loading } from '../components/Loading';
 import { type TipEvent, TipForm } from '../components/TipForm';
 import { applyEmbedTheme } from '../lib/embedTheme';
 import { useProfile } from '../lib/useProfile';
@@ -27,6 +28,7 @@ export function Embed() {
   return (
     <div ref={ref} className={bare ? 'p-0' : 'p-1'}>
       {error && <p className="p-3 text-bad">{error}</p>}
+      {!profile && !error && <Loading />}
       {profile && (
         <TipForm
           profile={profile}

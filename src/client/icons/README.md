@@ -1,0 +1,1 @@
+Token and chain icons from [web3icons](https://github.com/0xa3k5/web3icons) (`@web3icons/core` 4.0.62, MIT), branded variants, unchanged except for whitespace. `token-jpyc.svg` is ours: web3icons has no JPYC.

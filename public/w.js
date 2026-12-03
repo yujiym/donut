@@ -2,7 +2,7 @@
  *
  *   <script src="https://<host>/w.js" async></script>
  *   <donut-button profile="<your signed link token>" label="Buy me a coffee" icon="coffee" color="#ff813f" size="lg"></donut-button>
- *   <donut-widget profile="<token>" color="#0ea5e9" theme="dark"></donut-widget>
+ *   <donut-widget profile="<token>" color="#0ea5e9"></donut-widget>
  *
  * `profile` is the part after `#` of your tip link (/p#<token>): your profile, signed by your wallet. Nothing is
  * looked up on a server; the widget checks the signature itself.
@@ -58,7 +58,8 @@
   function iconHtml(icon) {
     if (icon === 'none') return '';
     if (/^https:\/\//.test(icon)) return '<img part="icon" class="icon" alt="" src="' + esc(icon) + '">';
-    var svg = ICONS[icon || 'heart'];
+    if (icon === 'donut') icon = '🍩';
+    var svg = ICONS[icon];
     if (svg) return '<svg part="icon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + svg + '</svg>';
     return '<span part="icon" class="icon emoji" aria-hidden="true">' + esc(Array.from(icon).slice(0, 2).join('')) + '</span>';
   }
@@ -66,11 +67,10 @@
   /** The URL of the widget's page, with the element's styling as checked parameters. */
   function embedUrl(el, profileToken, extra) {
     var q = new URLSearchParams();
-    var color = el.getAttribute('color'), text = el.getAttribute('text-color'), theme = el.getAttribute('theme');
+    var color = el.getAttribute('color'), text = el.getAttribute('text-color');
     var radius = el.getAttribute('radius'), amounts = el.getAttribute('amounts'), token = el.getAttribute('token');
     if (isColor(color)) q.set('accent', color);
     if (isColor(text)) q.set('accentText', text);
-    if (theme === 'light' || theme === 'dark') q.set('theme', theme);
     if (radius !== null && /^\d{1,2}$/.test(radius)) q.set('radius', radius);
     if (amounts) q.set('amounts', amounts);
     if (token) q.set('token', token);
@@ -82,11 +82,14 @@
 
   // One listener for every frame: resize it, and re-fire what happened on the element that owns it.
   var owners = new Map();
+  var spinners = new Map();
   window.addEventListener('message', function (e) {
     if (e.origin !== ORIGIN || !e.data || e.data.source !== 'donut') return;
     owners.forEach(function (owner, frame) {
       if (frame.contentWindow !== e.source) return;
       if (e.data.type === 'donut:resize') {
+        var spin = spinners.get(frame);
+        if (spin) { spin.remove(); spinners.delete(frame); }
         var h = Math.min(Math.max(+e.data.height || 0, 120), 900);
         frame.style.height = h + 'px';
       } else if (/^donut:(submitted|confirmed|failed)$/.test(e.data.type)) {
@@ -108,51 +111,58 @@
   }
 
   // ---------------------------------------------------------------------------------------------------------------
-  // The dialog a <donut-button> opens: its own shadow host on <body>, so no transformed ancestor clips it.
+  // The dialog a <donut-button> opens: a native <dialog> in its own shadow host on <body>. showModal() puts it in the top
+  // layer, makes the page behind it inert, keeps focus inside and closes it on Esc.
 
   var DIALOG_CSS =
     ':host{all:initial}' +
-    '.overlay{position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;animation:f .15s ease-out}' +
-    '.dialog{position:relative;width:400px;max-width:100%;max-height:calc(100vh - 32px);overflow:auto;background:var(--bg,#fff);border-radius:var(--r,18px);box-shadow:0 20px 60px rgba(0,0,0,.3)}' +
-    '.dialog.dark{--bg:#1c1917}' +
-    'iframe{display:block;border:0;width:100%;height:320px;color-scheme:normal;transition:height .15s}' +
+    'dialog{box-sizing:border-box;width:400px;max-width:calc(100% - 32px);max-height:calc(100% - 32px);padding:0;border:0;overflow:auto;background:var(--bg,#fff);border-radius:var(--r,18px);box-shadow:0 20px 60px rgba(0,0,0,.3);animation:f .15s ease-out}' +
+    'dialog::backdrop{background:rgba(0,0,0,.45);animation:f .15s ease-out}' +
+    'iframe{display:block;border:0;width:100%;height:240px;color-scheme:normal;transition:height .15s}' +
+    // Until the frame draws (its first resize), a spinner where its own spinner will be.
+    '.spin{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}' +
+    '.spin::after{content:"";width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:3px solid rgba(127,127,127,.25);border-top-color:#000;animation:s .8s linear infinite}' +
+    '@keyframes s{to{transform:rotate(360deg)}}' +
+    '@media (prefers-reduced-motion:reduce){.spin::after{animation-duration:2.4s}}' +
     '.close{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(127,127,127,.18);color:inherit;font:18px/30px system-ui;cursor:pointer;z-index:1}' +
-    '@media (max-width:480px){.overlay{align-items:flex-end;padding:0}.dialog{width:100%;border-radius:var(--r,18px) var(--r,18px) 0 0}}' +
+    '@media (max-width:480px){dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:var(--r,18px) var(--r,18px) 0 0}}' +
     '@keyframes f{from{opacity:0}}';
 
-  function openDialog(owner, src, title, dark, radius) {
+  function openDialog(owner, src, title, radius) {
     var host = document.createElement('div');
     var root = host.attachShadow({ mode: 'open' });
-    root.innerHTML = '<style>' + DIALOG_CSS + '</style><div class="overlay" part="overlay"><div class="dialog' + (dark ? ' dark' : '') + '" part="dialog" role="dialog" aria-modal="true" aria-label="' + esc(title) + '"><button class="close" part="close" aria-label="Close">&times;</button></div></div>';
-    var dialog = root.querySelector('.dialog');
+    root.innerHTML = '<style>' + DIALOG_CSS + '</style><dialog part="dialog" aria-label="' + esc(title) + '"><button class="close" part="close" aria-label="Close" autofocus>&times;</button></dialog>';
+    var dialog = root.querySelector('dialog');
     if (radius !== null) dialog.style.setProperty('--r', radius + 'px');
     var frame = makeFrame(src, title, owner);
     frame.removeAttribute('loading');
     dialog.appendChild(frame);
-    var before = document.activeElement;
+    var spin = document.createElement('div');
+    spin.className = 'spin';
+    spin.setAttribute('aria-hidden', 'true');
+    dialog.appendChild(spin);
+    spinners.set(frame, spin);
     var overflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
-    function close() {
+    // Esc, the close button and a click on the backdrop all end here; the browser puts focus back on the button.
+    dialog.addEventListener('close', function () {
       owners.delete(frame);
+      spinners.delete(frame);
       host.remove();
       document.documentElement.style.overflow = overflow;
-      document.removeEventListener('keydown', onKey, true);
-      if (before && before.focus) before.focus();
-    }
-    function onKey(e) { if (e.key === 'Escape') close(); }
-    root.querySelector('.overlay').addEventListener('click', function (e) { if (e.target === e.currentTarget) close(); });
-    root.querySelector('.close').addEventListener('click', close);
-    document.addEventListener('keydown', onKey, true);
+    });
+    // A click on the backdrop lands on the <dialog> itself: its content (button, iframe) covers the rest.
+    dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
+    root.querySelector('.close').addEventListener('click', function () { dialog.close(); });
     document.body.appendChild(host);
-    root.querySelector('.close').focus();
-    return close;
+    dialog.showModal();
   }
 
   // ---------------------------------------------------------------------------------------------------------------
 
   class TipButton extends HTMLElement {
     static get observedAttributes() {
-      return ['profile', 'label', 'icon', 'color', 'text-color', 'size', 'radius', 'variant', 'floating', 'theme', 'open'];
+      return ['profile', 'label', 'icon', 'color', 'text-color', 'size', 'radius', 'variant', 'floating', 'open'];
     }
     constructor() {
       super();
@@ -171,9 +181,9 @@
       var text = this.getAttribute('text-color');
       var radius = this.getAttribute('radius');
       var floating = this.getAttribute('floating');
-      var label = this.hasAttribute('label') ? this.getAttribute('label') : 'Tip privately';
+      var label = this.hasAttribute('label') ? this.getAttribute('label') : 'Buy me a donut!';
 
-      var c = isColor(color) ? color : 'var(--donut-color, #7c3aed)';
+      var c = isColor(color) ? color : 'var(--donut-color, #000)';
       var autoText = isColor(color) ? contrastOn(color, this._probe(root)) : '#fff';
       var t = isColor(text) ? text : variant === 'solid' ? 'var(--donut-text-color, ' + autoText + ')' : c;
       var r = radius === 'pill' ? '999px' : radius !== null && /^\d{1,3}$/.test(radius) ? radius + 'px' : 'var(--donut-radius, 999px)';
@@ -195,7 +205,7 @@
         '.emoji{font-size:' + size.icon + 'px;line-height:1;width:auto;height:auto}' +
         '.probe{display:none}' +
         '</style>' +
-        '<button part="button" type="button" aria-haspopup="dialog">' + iconHtml(this.getAttribute('icon') || 'heart') +
+        '<button part="button" type="button" aria-haspopup="dialog">' + iconHtml(this.getAttribute('icon') || 'donut') +
         (label ? '<span part="label">' + esc(label) + '</span>' : '') + '</button>';
       if (!label) root.querySelector('button').setAttribute('aria-label', 'Tip privately');
 
@@ -219,16 +229,14 @@
         return;
       }
       var radius = this.getAttribute('radius');
-      var theme = this.getAttribute('theme');
-      var dark = theme === 'dark' || (theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
       var rad = radius !== null && /^\d{1,2}$/.test(radius) ? radius : null;
-      openDialog(this, embedUrl(this, token, { title: '0', bare: '1' }), 'Tip privately', dark, rad);
+      openDialog(this, embedUrl(this, token, { title: '0', bare: '1' }), 'Tip privately', rad);
     }
   }
 
   class TipWidget extends HTMLElement {
     static get observedAttributes() {
-      return ['profile', 'color', 'text-color', 'theme', 'radius', 'amounts', 'token', 'width', 'hide-title'];
+      return ['profile', 'color', 'text-color', 'radius', 'amounts', 'token', 'width', 'hide-title'];
     }
     constructor() {
       super();
@@ -260,7 +268,7 @@
     var el = document.createElement(d.mode === 'button' ? 'donut-button' : 'donut-widget');
     el.setAttribute('profile', d.profile);
     if (d.mode === 'button' && !('floating' in d)) el.setAttribute('floating', '');
-    ['label', 'icon', 'color', 'textColor', 'size', 'radius', 'variant', 'floating', 'theme', 'amounts', 'token', 'width', 'open'].forEach(function (k) {
+    ['label', 'icon', 'color', 'textColor', 'size', 'radius', 'variant', 'floating', 'amounts', 'token', 'width', 'open'].forEach(function (k) {
       if (d[k] !== undefined) el.setAttribute(k.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }), d[k]);
     });
     // Old pages listened on window: the element's "donut" event bubbles up to it.

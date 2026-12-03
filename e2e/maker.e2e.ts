@@ -1,0 +1,36 @@
+import { test } from '@e2e-dev/web';
+import { expect } from 'e2e';
+import { installWallet, isPhone } from './wallet';
+
+test('a creator makes their button on the top page, signs, and gets the code and link', async ({ app, browser, screen }) => {
+  const account = await installWallet(browser, 'creator');
+  await app.open('/');
+  test.skip(await isPhone(browser), 'same at every size');
+  await screen.getByText('More: name', { exact: false }).tap();
+  await screen.getByLabel('Name').fill('E2E creator');
+  await screen.getByRole('button', 'Next').tap(); // to the look
+  await screen.getByRole('button', 'Next').tap(); // to signing
+  await screen.getByRole('button', 'Sign with your wallet').tap();
+  await expect(screen.getByRole('heading', 'Your button')).toBeVisible({ timeout: 90_000 });
+  await expect(screen.getByText('<donut-button profile=', { exact: false })).toBeVisible();
+
+  // The address bar holds the link: reopening it shows the same page at its code, with nothing left to sign.
+  const token = await browser.evaluate(() => location.hash.slice(1));
+  await app.open(`/#${token}`);
+  await expect(screen.getByRole('heading', 'Your button')).toBeVisible();
+  await expect(screen.getByRole('button', 'Sign with your wallet')).toBeHidden();
+  await screen.getByRole('button', 'Edit Accepts').tap();
+  await expect(screen.getByLabel('Name')).toHaveValue('E2E creator');
+
+  await app.open(`/p#${token}`);
+  await expect(screen.getByText('E2E creator')).toBeVisible();
+  await expect(screen.getByText(`signed by ${account.address.slice(0, 6)}`, { exact: false })).toBeVisible();
+});
+
+test('the dashboard opens the creator account', async ({ app, browser, screen }) => {
+  await installWallet(browser, 'creator');
+  await app.open('/dashboard');
+  test.skip(await isPhone(browser), 'same at every size');
+  await screen.getByRole('button', 'Connect wallet').tap();
+  await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
+});

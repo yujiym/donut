@@ -1,14 +1,174 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Connector } from 'wagmi';
+import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
+import { DEMO_PROFILE } from '../demo';
+import { connectWallet, useWallets } from '../lib/eth';
+import { tokenFromHash } from '../lib/useProfile';
+import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, tokenKey } from '../lib/zerc20';
+import { HowItWorks } from './landing/HowItWorks';
+import { DEFAULT_LOOK, type Look } from './maker/look';
+import { LookFields } from './maker/LookFields';
+import { Preview } from './maker/Preview';
+import { type Draft, EMPTY_DRAFT, ProfileFields, amountsOf, differs, draftOf } from './maker/ProfileFields';
+import { Result } from './maker/Result';
+import { Step } from './maker/Step';
+
+/** One chain of each asset, in the network's order: a first visit's choice. */
+const firstOfEach = (tokens: Token[]) => [...new Map(tokens.map((t) => [t.symbol, tokenKey(t)] as const).reverse()).values()].reverse();
+
+/** The whole setup on one page: type a name, style the button, sign, paste. `/#<token>` opens a link made before, so
+ * the same page edits and restyles it. Nothing is kept on a server: the signed link is the page. */
 export function Landing() {
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [look, setLook] = useState<Look>(DEFAULT_LOOK);
+  const [signed, setSigned] = useState<{ token: string; profile: Profile } | null>(null);
+  const [tokens, setTokens] = useState<Token[] | null>(null);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const wallets = useWallets();
+  const signedToken = useRef('');
+  // A link opened from the address bar is already signed: it starts at its code.
+  const [step, setStep] = useState<1 | 2 | 3>(tokenFromHash() ? 3 : 1);
+
+  // `/#<token>` opens that link for editing, also when only the fragment changes (no reload).
+  useEffect(() => {
+    const open = () => {
+      const token = tokenFromHash();
+      if (!token || token === signedToken.current) return;
+      readToken(token).then(
+        (profile) => {
+          signedToken.current = token;
+          setSigned({ token, profile });
+          setDraft(draftOf(profile));
+          setStep(3);
+          setError('');
+        },
+        () => setError('The link in this address is not a valid donut link.'),
+      );
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
+
+  useEffect(() => {
+    acceptedTokens().then(
+      (all) => {
+        setTokens(all);
+        // A first visit takes one chain of each; a link's own list replaces them (or is already there).
+        setDraft((d) => (d.tokens.length ? d : { ...d, tokens: firstOfEach(all) }));
+      },
+      (e) => setError(errorText(e)),
+    );
+  }, []);
+
+  async function sign(wallet: Connector) {
+    setError('');
+    let session: Awaited<ReturnType<typeof openCreator>> | null = null;
+    try {
+      setStatus('Connecting your wallet…');
+      const wc = await connectWallet(wallet);
+      setStatus('Sign once to set up your private account (this signature never leaves this device)…');
+      session = await openCreator(wc);
+      const profile: Profile = {
+        address: session.address,
+        name: draft.name.trim(),
+        bio: draft.bio.trim(),
+        avatarUrl: draft.avatarUrl.trim(),
+        tokens: draft.tokens,
+        amounts: amountsOf(draft),
+        msgKey: draft.messages ? session.msgKey.publicKey : '',
+      };
+      const errors = validateProfile(profile);
+      if (errors.length) throw new Error(errors.join(' · '));
+      setStatus('Sign your link…');
+      const payload = encodePayload(profile);
+      const token = makeToken(payload, await wc.signMessage({ account: session.address, message: profileMessage(payload) }));
+      // The address bar now holds the link: a bookmark or a reload comes back to it.
+      history.replaceState(null, '', `/#${token}`);
+      signedToken.current = token;
+      setSigned({ token, profile });
+      setStatus('');
+    } catch (e) {
+      setStatus('');
+      setError(errorText(e));
+    } finally {
+      void session?.wallet.close();
+    }
+  }
+
+  const changed = !signed || differs(draft, signed.profile);
+  const chosen = (tokens ?? []).filter((t) => draft.tokens.includes(tokenKey(t)));
+  const bySymbol = new Map<string, string[]>();
+  for (const t of chosen) bySymbol.set(t.symbol, [...(bySymbol.get(t.symbol) ?? []), CHAIN_NAMES[String(t.chainId)] ?? String(t.chainId)]);
+  const acceptsSummary = [...[...bySymbol].map(([sym, chains]) => `${sym}: ${chains.join(', ')}`), draft.name.trim()].filter(Boolean).join(' · ');
+  const lookSummary = look.kind === 'donut-button' ? `Button · ${look.label || 'icon only'}` : 'Inline form';
+
   return (
-    <main>
-      <h1>Private tips, one link away.</h1>
-      <p>
-        Share a link or drop a widget on your site. Supporters pay with the wallet they already have; zERC20 sends each tip
-        to a fresh address that only you can spend, so nobody can add up what you receive.
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        <a className="btn primary" href="/dashboard">Create your tip page</a>
+    // A column at least as tall as the window, so the footer sits at its foot even when the page is short.
+    <main className="flex min-h-dvh flex-col pb-0">
+      <div className="grid justify-items-center gap-4 pt-8 pb-3 text-center">
+        <img src="/donut.svg" alt="" width={80} height={80} />
+        <div className="grid gap-1">
+          <h1 className="text-xl">Private tips, one link away.</h1>
+          <p className="text-ui text-muted">Put a tip button on your site, or share a link. Who gets paid stays hidden on chain.</p>
+        </div>
       </div>
+      {/* Stays in view while the steps below scroll, so every change shows on the button at once. */}
+      <div className="sticky top-0 z-10 -mx-4 grid justify-items-center gap-1.5 bg-bg/95 px-4 py-3">
+        <Preview look={look} token={signed?.token ?? DEMO_PROFILE} />
+        <p className="text-badge text-muted">{signed ? 'Your button. Try it.' : 'Try it: a sample on testnet.'}</p>
+      </div>
+
+      <section aria-labelledby="maker-title" className="pt-4">
+        <h2 id="maker-title" className="pb-3 text-lg">{signed ? 'Your tip button' : 'Make your tip button'}</h2>
+        <Step n={1} title="Accepts" icon={<span aria-hidden="true">👛</span>} summary={acceptsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
+          <ProfileFields draft={draft} setDraft={setDraft} tokens={tokens} moreOpen={!!(signed && (signed.profile.name || signed.profile.bio || signed.profile.avatarUrl))} />
+          <div>
+            <button onClick={() => setStep(2)} disabled={!draft.tokens.length}>Next</button>
+          </div>
+        </Step>
+        <Step n={2} title="Look" icon={<span aria-hidden="true">🎨</span>} summary={lookSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
+          <LookFields look={look} setLook={setLook} amountsPlaceholder={amountsOf(draft).join(',')} />
+          <div>
+            <button onClick={() => setStep(3)}>Next</button>
+          </div>
+        </Step>
+        <Step n={3} title={signed && !changed ? 'Your button' : 'Sign'} icon={<span aria-hidden="true">✍️</span>} summary={signed && !changed ? 'Signed' : ''} open={step === 3} done={!!signed && !changed} onOpen={() => setStep(3)}>
+          {changed && (
+            <div className="grid gap-2">
+              {signed && <p className="text-ui text-warn">Sign again to put your changes in the link.</p>}
+              {wallets.length ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {wallets.map((w) => (
+                    <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
+                      {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-warn">No browser wallet found. Install MetaMask, Rabby or another wallet to sign your link.</p>
+              )}
+              <p className="text-ui text-muted">
+                The wallet you sign with receives the tips: it becomes your zERC20 account, and only it can spend them.
+              </p>
+            </div>
+          )}
+          {status && <p className="text-ui text-muted">{status}</p>}
+          {error && <p className="text-bad">{error}</p>}
+          {signed && <Result profile={signed.profile} token={signed.token} look={look} />}
+        </Step>
+      </section>
+
+      <HowItWorks />
+
+      <footer className="mt-auto flex flex-wrap justify-center gap-x-4 gap-y-1 pt-8 pb-8 text-ui text-muted [&_a]:text-fg">
+        <a href="https://github.com/yujiym/tip" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="/dashboard">Dashboard</a>
+        <span>
+          Built on <a href="https://zerc20.io" target="_blank" rel="noreferrer">zERC20</a>
+        </span>
+      </footer>
     </main>
   );
 }

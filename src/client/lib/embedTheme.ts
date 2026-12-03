@@ -9,8 +9,6 @@ const isColor = (v: string) => v.length <= 64 && CSS.supports('color', v) && !/u
 
 export function applyEmbedTheme(params: URLSearchParams): EmbedOptions {
   const root = document.documentElement;
-  const theme = params.get('theme');
-  if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
   const accent = params.get('accent');
   if (accent && isColor(accent)) root.style.setProperty('--primary', accent);
   const accentText = params.get('accentText');

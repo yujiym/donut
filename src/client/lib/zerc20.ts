@@ -97,6 +97,14 @@ export const warmTipper = () => void tipperWallet().catch(() => {});
 
 export type TipStep = 'preparing' | 'burn-address' | 'switch-chain' | 'approve' | 'wrap' | 'confirming' | 'done';
 
+/** What a link can take: tips are donations, so only stablecoins, whose value a tipper and creator both read the same. */
+export const ACCEPTED_SYMBOLS = ['USDC', 'JPYC'];
+
+/** The tokens a link can take, on every chain the network has them, read without the creator's wallet (through the
+ * throwaway account). */
+export const acceptedTokens = async (): Promise<Token[]> =>
+  (await (await tipperWallet()).tokens()).filter((t) => ACCEPTED_SYMBOLS.includes(payingSymbol(t)));
+
 export async function tokensOf(keys: string[]): Promise<Token[]> {
   const w = await tipperWallet();
   const all = w.tokens();

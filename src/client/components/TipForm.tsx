@@ -1,3 +1,4 @@
+import { Loading } from './Loading';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { Hex } from 'viem';
 import type { Profile } from '../../shared/profile';
@@ -77,7 +78,7 @@ export function TipForm(props: {
   }
 
   if (loadError) return <p className="text-bad">Could not reach zERC20: {loadError}</p>;
-  if (!tokens.length) return <p className="text-ui text-muted">Loading…</p>;
+  if (!tokens.length) return <Loading />;
 
   if (step === 'done' && tx) {
     const explorer = chainById(tx.chainId).blockExplorers?.default.url;
@@ -147,13 +148,13 @@ export function TipForm(props: {
       )}
       {!wallets.length ? (
         compact ? (
-          <a className="btn primary" href={`/p#${props.token}`} target="_blank" rel="noreferrer">Open to tip with your wallet</a>
+          <a className="btn" href={`/p#${props.token}`} target="_blank" rel="noreferrer">Open to tip with your wallet</a>
         ) : (
           <p className="text-warn">Open this page in a browser with a wallet (MetaMask, Rabby, …) or in your wallet app's browser to tip.</p>
         )
       ) : (
         wallets.map((w) => (
-          <button key={w.uid} className="primary" onClick={() => submit(w)} disabled={busy || !amount || !(Number(amount) > 0)}>
+          <button key={w.uid} onClick={() => submit(w)} disabled={busy || !amount || !(Number(amount) > 0)}>
             {busy ? 'Working…' : `Tip ${amount} ${token ? payingSymbol(token) : ''}${wallets.length > 1 ? ` with ${w.name}` : ''}`}
           </button>
         ))

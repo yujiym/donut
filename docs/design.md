@@ -42,11 +42,11 @@ Tip is the core and ships first. Shop is a second tier with weaker guarantees an
 
 | Path | Content | Status |
 | --- | --- | --- |
-| `/` | Pick a widget (**Tip** or **Shop**) → customize the look (live preview) → sign with a wallet → show the embed code | Planned (now an explainer page; profile editing and signing happen on `/dashboard`) |
-| `/dashboard` | Receipt history (tips and sales in one list: time, amount, token, chain, message, product, status screening / settling / spendable), balance, withdrawal | List view planned (now: profile editing, sharing, balance, messages, withdrawal) |
+| `/` | Name and tokens → customize the look (live preview) → sign with a wallet → show the link and embed code. `/#<token>` opens an existing link prefilled, so the same page edits and restyles it. Signing also sets up the creator's zERC20 account | Tip implemented; picking **Shop** planned |
+| `/dashboard` | Receipt history (tips and sales in one list: time, amount, token, chain, message, product, status screening / settling / spendable), balance, withdrawal | List view planned (now: balance, messages, withdrawal) |
 | `/p#<token>` | Standalone tip and purchase page (link-based receiving) | Tips implemented, purchases planned |
 | `/embed?<look>#<token>` | Contents of the widget iframe | Tips implemented |
-| `/widget#<token>` | Builder that rebuilds a widget from an existing link (no login) | Implemented. Merge into `/` (`/#<token>` opens the builder prefilled). One builder serves first setup, editing, and restyling |
+| `/widget#<token>` | Redirects to `/#<token>` (the builder moved to `/`) | Implemented |
 | `/r#<purchase record>` | Page where a buyer downloads again later | Planned |
 
 ## Setup
@@ -70,7 +70,7 @@ flowchart TD
   K --> L["View history and messages on /dashboard"]
 ```
 
-1. On the top page, pick "Tip" and set the name, icon, color, text, and accepted tokens. Amounts are not set per creator ([Tip amounts](#tip-amounts)). No wallet is needed up to here. The draft is saved in localStorage.
+1. On the top page, pick "Tip" and set the name, icon, color, text, and accepted tokens. Amounts are not set per creator ([Tip amounts](#tip-amounts)). No wallet is needed up to here, and the button preview shows a testnet demo link. Nothing is saved: after signing, the address bar holds `/#<token>`, so a bookmark brings the page back for editing.
 2. "Enable receiving" connects the wallet (only the connection approval, no signature). Contract accounts are not supported. EOAs delegated with 7702 are supported (wallet.ts:437-439).
 3. **Signature 1**: `seedFromSignature` creates the seed, and the message key is also derived from it. The seed never leaves the device.
 4. **Signature 2 (first time only)**: `Wallet.open` registers the creator as a payee in zERC20 storage (wallet.ts:405-406, 437-449).
@@ -216,7 +216,9 @@ Tokens are accepted only up to 2000 characters (`MAX_TOKEN_LENGTH`, same in w.js
 
 The tip form picks a count of donuts, as Buy Me a Coffee picks coffees, and also takes a free amount.
 
-- **One price table for everyone.** `1 🍩` has one fixed price per asset, defined by the app, not by the creator. For example 3 USDC, 500 JPYC, 0.001 ETH (values to settle). The choices are `×1` `×3` `×5`, then "Other" for a free amount in the asset's units.
+- **Stablecoins only.** A tip is a donation, so a new link takes only zUSDC and zJPYC (`ACCEPTED_SYMBOLS` in `src/client/lib/zerc20.ts`), on any chain the network has them. A donut then means the same to the tipper and the creator on the day it is sent and the day it is withdrawn. Links signed earlier with other tokens still work.
+
+- **One price table for everyone.** `1 🍩` has one fixed price per asset, defined by the app, not by the creator. For example 3 USDC, 500 JPYC (values to settle). The choices are `×1` `×3` `×5`, then "Other" for a free amount in the asset's units.
 - **Why the creator cannot set amounts.** Per-creator presets are a fingerprint. If one creator's presets are 7 and 15, every wrap of 7 or 15 points to them, which breaks promise 2. The same table for every creator makes a chosen amount say nothing about the recipient. Old presets were also in raw token units shared across assets, so `1, 3, 5, 10` meant 10 ETH on one token and 1 yen on another.
 - **Free amount.** Allowed, with the warning that an unusual amount is easier to match on chain. The form shows the donut count it equals when it is a whole number.
 - The table lives in the app, keyed by `chainId:symbol`, and changes with a release. A token the table does not list shows only the free amount.
@@ -287,11 +289,11 @@ The reason not to make everything Web Components: the host page could not be sto
 
 | Element | Attributes |
 | --- | --- |
-| `<donut-button>` | `profile` (token; a link with `/p#` can also be pasted as is) `label` `icon` (heart, coffee, zap, star, gift, sparkles, lock, none, an emoji, or an https image) `color` `text-color` (if omitted, black or white is picked automatically from the background color) `size` (sm, md, lg, xl) `radius` (px or `pill`) `variant` (solid, outline, ghost) `floating` (no value for bottom right, `left` for bottom left) `theme` `open` (with `tab`, opens in a tab even on sites whose CSP blocks frames) `token` |
-| `<donut-widget>` | `profile` `color` `text-color` `theme` `radius` `token` `width` `hide-title` |
+| `<donut-button>` | `profile` (token; a link with `/p#` can also be pasted as is) `label` (default `Buy me a donut!`) `icon` (donut (default, 🍩), heart, coffee, zap, star, gift, sparkles, lock, none, an emoji, or an https image) `color` `text-color` (if omitted, black or white is picked automatically from the background color) `size` (sm, md, lg, xl) `radius` (px or `pill`) `variant` (solid, outline, ghost) `floating` (no value for bottom right, `left` for bottom left) `open` (with `tab`, opens in a tab even on sites whose CSP blocks frames) `token` |
+| `<donut-widget>` | `profile` `color` `text-color` `radius` `token` `width` `hide-title` |
 | `<donut-buy>` (planned) | `profile` `product` (product ID), plus the same look attributes as `<donut-button>` |
 
-- **CSS**: precedence is attribute > CSS variable (`--donut-color` `--donut-text-color` `--donut-radius` `--donut-font` `--donut-shadow` `--donut-width`) > default. Parts are `button` `icon` `label` `frame` `overlay` `dialog` `close`.
+- **CSS**: precedence is attribute > CSS variable (`--donut-color` `--donut-text-color` `--donut-radius` `--donut-font` `--donut-shadow` `--donut-width`) > default. Parts are `button` `icon` `label` `frame` `dialog` `close`; the button's dialog is a native `<dialog>`, so its backdrop is `::part(dialog)::backdrop`.
 - **Events**: the element emits a `donut` CustomEvent (bubbles, composed). `detail.type` is one of `donut:submitted`, `donut:confirmed`, `donut:failed`. The amount is not passed.
 - **Input validation**: colors are accepted only if they are at most 64 characters, pass `CSS.supports('color')`, and do not contain `url(` `var(` `;` `{` `}`. The iframe side (`embedTheme.ts`) runs the same validation again.
 - **Token handling**: in the iframe URL, the token goes in the fragment (`/embed?<look>#<token>`) and is not sent to the server.

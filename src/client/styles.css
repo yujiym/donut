@@ -2,9 +2,11 @@
 @layer theme, base, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
+/* Self-hosted so that opening a page doesn't tell Google Fonts who is looking at which creator. */
+@import '@fontsource-variable/figtree/wght.css';
 
-/* The palette stays in plain custom properties: dark mode and an embed's `accent` / `radius` (embedTheme.ts) set them
-   at runtime, and the utilities follow. */
+/* The palette stays in plain custom properties: an embed's `accent` / `radius` (embedTheme.ts) set them at runtime, and
+   the utilities follow. */
 @theme inline {
   --color-bg: var(--bg);
   --color-fg: var(--fg);
@@ -24,45 +26,43 @@
 
 @layer base {
   :root {
-    --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --card: #fff; --border: #e7e5e4;
-    --primary: #7c3aed; --primary-fg: #fff; --good: #15803d; --bad: #b91c1c; --warn: #a16207;
+    --bg: #fae8ff; --fg: #1c1917; --muted: #78716c; --card: #fff; --border: #a8a29e;
+    --primary: #000; --primary-fg: #fff; --good: #15803d; --bad: #b91c1c; --warn: #a16207;
     --radius: 14px; --radius-sm: 10px;
-    font-family: ui-sans-serif, system-ui, -apple-system, 'Hiragino Sans', sans-serif;
+    font-family: 'Figtree Variable', 'Hiragino Sans', sans-serif;
+    /* The sample and preview buttons (w.js) take the page's font too. */
+    --donut-font: 'Figtree Variable', sans-serif;
     color: var(--fg); background: var(--bg);
   }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) { --bg: #0c0a09; --fg: #f5f5f4; --muted: #a8a29e; --card: #1c1917; --border: #292524; --good: #4ade80; --bad: #f87171; --warn: #facc15; }
-  }
-  :root[data-theme='dark'] { --bg: #0c0a09; --fg: #f5f5f4; --muted: #a8a29e; --card: #1c1917; --border: #292524; --good: #4ade80; --bad: #f87171; --warn: #facc15; }
   * { box-sizing: border-box; }
   body { margin: 0; }
   html.embed, html.embed body { background: transparent; }
-  main { max-width: 640px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 16px; }
+  main { max-width: 640px; margin: 0 auto; padding: 20px 16px 48px; display: grid; gap: 12px; }
   h1, h2, h3 { margin: 0; }
   h2 { font-size: 1.1rem; }
   p { margin: 0; }
   button, .btn {
-    font: inherit; border: 1px solid var(--border); background: var(--card); color: var(--fg);
+    font: inherit; border: 1px solid var(--primary); background: var(--primary); color: var(--primary-fg);
     padding: 8px 14px; border-radius: var(--radius-sm); cursor: pointer; text-decoration: none; display: inline-block;
   }
   button:disabled { opacity: .5; cursor: not-allowed; }
-  input, textarea, select { font: inherit; width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--bg); color: var(--fg); }
+  input, textarea, select { font: inherit; width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card); color: var(--fg); }
   label { display: grid; gap: 4px; font-size: .9rem; }
-  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
-  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
+  code, pre { font-family: inherit; font-size: .8rem; }
+  pre { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; margin: 0; }
   table { width: 100%; border-collapse: collapse; font-size: .9rem; }
   td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); }
 }
 
 @layer components {
   .card { @apply grid gap-3 rounded-card border border-line bg-card p-5; }
-  /* Only the form's controls take the scheme: a dark color-scheme on an embed's root makes the browser paint the
-     iframe opaque over a light page. */
-  :root[data-theme='dark'] .card { color-scheme: dark; }
-  :root[data-theme='light'] .card { color-scheme: light; }
   html.bare .card { @apply rounded-none border-0 p-5; }
-  button.primary, .btn.primary { @apply border-primary bg-primary text-primary-fg; }
-  button.chip[aria-pressed='true'] { @apply border-primary outline-2 outline-primary outline-solid; }
+  /* A pick: outlined until chosen. */
+  button.chip { @apply border-line bg-card text-fg; }
+  button.chip[aria-pressed='true'] { @apply border-primary bg-primary text-primary-fg; }
+  .spinner { @apply block size-7 rounded-full border-3 border-line border-t-primary; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
   .steps { @apply m-0 grid list-none gap-1 p-0 text-ui; }
   .steps li::before { content: '○ '; @apply text-muted; }
   .steps li.done::before { content: '● '; @apply text-good; }

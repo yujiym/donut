@@ -57,7 +57,7 @@ export function Withdraw({ session }: { session: CreatorSession }) {
         {!quote ? (
           <button onClick={getQuote} disabled={!(Number(amount) > 0)}>Quote fee</button>
         ) : (
-          <button className="primary" onClick={withdraw} disabled={!isAddress(to) || !!status && status !== 'Withdrawn.'}>Withdraw</button>
+          <button onClick={withdraw} disabled={!isAddress(to) || !!status && status !== 'Withdrawn.'}>Withdraw</button>
         )}
         {status && <span className="text-ui text-muted">{status}</span>}
       </div>
