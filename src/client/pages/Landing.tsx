@@ -3,7 +3,6 @@ import type { Connector } from 'wagmi';
 import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
 import { DEMO_PROFILE } from '../demo';
 import { connectWallet, useWallets } from '../lib/eth';
-import { PasskeyNotFound } from '../lib/passkey';
 import { tokenFromHash } from '../lib/useProfile';
 import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, openPasskeyCreator, tokenKey } from '../lib/zerc20';
 import { HowItWorks } from './landing/HowItWorks';
@@ -26,7 +25,6 @@ export function Landing() {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [canCreatePasskey, setCanCreatePasskey] = useState(false);
   const wallets = useWallets();
   const signedToken = useRef('');
   // A link opened from the address bar is already signed: it starts at its code.
@@ -68,9 +66,15 @@ export function Landing() {
     setError('');
     let session: Awaited<ReturnType<typeof openCreator>> | null = null;
     try {
-      setStatus('Unlock your signing account…');
-      const wc = typeof wallet === 'string' ? null : await connectWallet(wallet);
-      session = wc ? await openCreator(wc) : await openPasskeyCreator(wallet === 'create-passkey');
+      if (typeof wallet === 'string') {
+        setStatus(wallet === 'create-passkey' ? 'Create your passkey…' : 'Unlock with your passkey…');
+        session = await openPasskeyCreator(wallet === 'create-passkey');
+      } else {
+        setStatus('Connecting your wallet…');
+        const wc = await connectWallet(wallet);
+        setStatus('Sign once to set up your private account (this signature never leaves this device)…');
+        session = await openCreator(wc);
+      }
       const profile: Profile = {
         address: session.address,
         name: draft.name.trim(),
@@ -95,7 +99,6 @@ export function Landing() {
     } catch (e) {
       setStatus('');
       setError(errorText(e));
-      if (e instanceof PasskeyNotFound) setCanCreatePasskey(true);
     } finally {
       void session?.wallet.close();
     }
@@ -149,7 +152,9 @@ export function Landing() {
                   </button>
                 ))}
                 <button onClick={() => sign('passkey')} disabled={!!status || !draft.tokens.length}>Sign with passkey</button>
-                {canCreatePasskey && <button onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>Create passkey</button>}
+                <button className="chip px-3 py-1.5 text-ui" onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>
+                  New passkey
+                </button>
               </div>
               <p className="text-ui text-muted">
                 The account you sign with receives the tips. Use the same wallet or passkey to open your dashboard and spend them.

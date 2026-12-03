@@ -24,10 +24,11 @@ export function Dashboard() {
   async function connect(wallet: Connector | 'passkey') {
     setError('');
     try {
-      setStatus('Connecting your wallet…');
       if (wallet === 'passkey') {
+        setStatus('Unlock with your passkey…');
         setSession(await openPasskeyCreator());
       } else {
+        setStatus('Connecting your wallet…');
         const client = await connectWallet(wallet);
         setStatus('Sign once to unlock your private account (this signature never leaves this device)…');
         setSession(await openCreator(client));
