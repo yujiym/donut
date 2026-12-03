@@ -28,7 +28,8 @@ pnpm test && pnpm typecheck  # typecheck runs `cf workers types` first
 Deploy:
 
 ```sh
-pnpm deploy                  # testnet; `pnpm deploy:mainnet` uses --mode mainnet
+pnpm deploy                  # testnet: Worker donut-test on donut-test.0x7.sh
+pnpm deploy:mainnet          # mainnet: Worker donut on donut.0x7.sh
 ```
 
 Stack: Vite + React, Hono on Cloudflare Workers (no database), `@zerc20/wallet-sdk`, viem.

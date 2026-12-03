@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "cf dev",
     "build": "cf build",
+    "build:mainnet": "cf build --mode mainnet",
     "deploy": "cf deploy",
     "deploy:mainnet": "cf deploy --mode mainnet",
     "typecheck": "cf workers types && tsc -b",

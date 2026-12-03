@@ -163,7 +163,7 @@ export function Landing() {
       <HowItWorks />
 
       <footer className="mt-auto flex flex-wrap justify-center gap-x-4 gap-y-1 pt-8 pb-8 text-ui text-muted [&_a]:text-fg">
-        <a href="https://github.com/yujiym/tip" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://github.com/yujiym/donut" target="_blank" rel="noreferrer">GitHub</a>
         <a href="/dashboard">Dashboard</a>
         <span>
           Built on <a href="https://zerc20.io" target="_blank" rel="noreferrer">zERC20</a>

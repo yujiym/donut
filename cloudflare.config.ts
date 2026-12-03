@@ -7,20 +7,31 @@ const NETWORKS = {
 } as const;
 
 // Stateless: no database. Profiles travel in links, tip messages on chain.
-// `cf build --mode mainnet` / `cf deploy --mode mainnet` switches the zERC20 network; every other mode stays on testnet.
-export default defineConfig((ctx) => ({
-  worker: {
-    name: 'donut',
-    compatibilityDate: '2026-11-01',
-    compatibilityFlags: ['nodejs_compat'],
-    entrypoint,
-    assets: {
-      notFoundHandling: 'single-page-application',
-      runWorkerFirst: ['/api/*', '/badge.svg'],
+// Two Workers, one per zERC20 network, so a testnet link never opens on the mainnet site:
+// - `--mode mainnet`: `donut` on donut.0x7.sh
+// - any other mode: `donut-test` on donut-test.0x7.sh (testnet)
+const SITES = {
+  mainnet: { name: 'donut', domain: 'donut.0x7.sh', network: NETWORKS.mainnet },
+  testnet: { name: 'donut-test', domain: 'donut-test.0x7.sh', network: NETWORKS.testnet },
+} as const;
+
+export default defineConfig((ctx) => {
+  const site = ctx.mode === 'mainnet' ? SITES.mainnet : SITES.testnet;
+  return {
+    worker: {
+      name: site.name,
+      compatibilityDate: '2026-11-01',
+      compatibilityFlags: ['nodejs_compat'],
+      entrypoint,
+      domains: [site.domain],
+      assets: {
+        notFoundHandling: 'single-page-application',
+        runWorkerFirst: ['/api/*', '/badge.svg'],
+      },
+      env: {
+        ASSETS: bindings.assets(),
+        ZERC20_NETWORK_URL: bindings.text(site.network),
+      },
     },
-    env: {
-      ASSETS: bindings.assets(),
-      ZERC20_NETWORK_URL: bindings.text(ctx.mode === 'mainnet' ? NETWORKS.mainnet : NETWORKS.testnet),
-    },
-  },
-}));
+  };
+});
