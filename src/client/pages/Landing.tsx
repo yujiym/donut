@@ -3,8 +3,9 @@ import type { Connector } from 'wagmi';
 import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
 import { DEMO_PROFILE } from '../demo';
 import { connectWallet, useWallets } from '../lib/eth';
+import { PasskeyNotFound } from '../lib/passkey';
 import { tokenFromHash } from '../lib/useProfile';
-import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, tokenKey } from '../lib/zerc20';
+import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, openPasskeyCreator, tokenKey } from '../lib/zerc20';
 import { HowItWorks } from './landing/HowItWorks';
 import { DEFAULT_LOOK, type Look } from './maker/look';
 import { LookFields } from './maker/LookFields';
@@ -25,6 +26,7 @@ export function Landing() {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [canCreatePasskey, setCanCreatePasskey] = useState(false);
   const wallets = useWallets();
   const signedToken = useRef('');
   // A link opened from the address bar is already signed: it starts at its code.
@@ -62,14 +64,13 @@ export function Landing() {
     );
   }, []);
 
-  async function sign(wallet: Connector) {
+  async function sign(wallet: Connector | 'passkey' | 'create-passkey') {
     setError('');
     let session: Awaited<ReturnType<typeof openCreator>> | null = null;
     try {
-      setStatus('Connecting your wallet…');
-      const wc = await connectWallet(wallet);
-      setStatus('Sign once to set up your private account (this signature never leaves this device)…');
-      session = await openCreator(wc);
+      setStatus('Unlock your signing account…');
+      const wc = typeof wallet === 'string' ? null : await connectWallet(wallet);
+      session = wc ? await openCreator(wc) : await openPasskeyCreator(wallet === 'create-passkey');
       const profile: Profile = {
         address: session.address,
         name: draft.name.trim(),
@@ -83,7 +84,9 @@ export function Landing() {
       if (errors.length) throw new Error(errors.join(' · '));
       setStatus('Sign your link…');
       const payload = encodePayload(profile);
-      const token = makeToken(payload, await wc.signMessage({ account: session.address, message: profileMessage(payload) }));
+      const message = profileMessage(payload);
+      const signature = await session.signMessage(message);
+      const token = makeToken(payload, signature);
       // The address bar now holds the link: a bookmark or a reload comes back to it.
       history.replaceState(null, '', `/#${token}`);
       signedToken.current = token;
@@ -92,6 +95,7 @@ export function Landing() {
     } catch (e) {
       setStatus('');
       setError(errorText(e));
+      if (e instanceof PasskeyNotFound) setCanCreatePasskey(true);
     } finally {
       void session?.wallet.close();
     }
@@ -138,19 +142,17 @@ export function Landing() {
           {changed && (
             <div className="grid gap-2">
               {signed && <p className="text-ui text-warn">Sign again to put your changes in the link.</p>}
-              {wallets.length ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {wallets.map((w) => (
-                    <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
-                      {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-warn">No browser wallet found. Install MetaMask, Rabby or another wallet to sign your link.</p>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {wallets.map((w) => (
+                  <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
+                    {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
+                  </button>
+                ))}
+                <button onClick={() => sign('passkey')} disabled={!!status || !draft.tokens.length}>Sign with passkey</button>
+                {canCreatePasskey && <button onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>Create passkey</button>}
+              </div>
               <p className="text-ui text-muted">
-                The wallet you sign with receives the tips: it becomes your zERC20 account, and only it can spend them.
+                The account you sign with receives the tips. Use the same wallet or passkey to open your dashboard and spend them.
               </p>
             </div>
           )}

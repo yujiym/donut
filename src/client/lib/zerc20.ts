@@ -13,6 +13,7 @@ import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { type TipMessage, WRAP_CALLDATA_BYTES, deriveMsgKey, openTipMessage } from '../../shared/seal';
 import { api } from './api';
 import { ensureChain, publicClient } from './eth';
+import { authenticatePasskey, passkeyAccount, prfOutput, unlockPasskey } from './passkey';
 import { idbGet, idbSet, persistAt } from './idb';
 
 export { accountId };
@@ -165,12 +166,47 @@ export async function sendTip(opts: {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Creator: their own zERC20 account, under the browser wallet's address, with the seed from one signature.
+// Creator: a browser wallet or a local account unlocked by a passkey.
 
 export interface CreatorSession {
+  kind: 'browser' | 'passkey';
+  signMessage: (message: string) => Promise<Hex>;
   wallet: Wallet;
   address: Address;
   msgKey: ReturnType<typeof deriveMsgKey>;
+}
+
+export async function openPasskeyCreator(create = false): Promise<CreatorSession> {
+  const networkP = loadNetwork();
+  const { seed, account, credentialId } = await unlockPasskey(networkP, create);
+  // The first unlock has already happened in the click. Later spends authenticate the same passkey again.
+  let initial: Uint8Array | null = seed;
+  const wallet = await Wallet.open({
+    network: await networkP,
+    account,
+    seed: async () => {
+      if (initial) {
+        const value = initial;
+        initial = null;
+        return value;
+      }
+      const prf = prfOutput(await authenticatePasskey(credentialId));
+      const { storage } = await networkP;
+      const { CanisterClient, fetchPasskeySeed } = await import('@zerc20/storage-sdk');
+      const client = await CanisterClient.connect(storage.host, storage.canisterId);
+      const unlocked = (await fetchPasskeySeed(client, prf)) ?? prf;
+      if (!isAddressEqual(passkeyAccount(unlocked).address, account.address)) {
+        throw new Error('This passkey now opens a different account. Reconnect to continue.');
+      }
+      return unlocked;
+    },
+    persist: persistAt(`creator:${account.address.toLowerCase()}`),
+    take: true,
+  });
+  return {
+    kind: 'passkey', wallet, address: account.address, msgKey: deriveMsgKey(seed),
+    signMessage: (message) => account.signMessage({ message }),
+  };
 }
 
 export async function openCreator(wc: WalletClient & { account: { address: Address } }): Promise<CreatorSession> {
@@ -187,7 +223,10 @@ export async function openCreator(wc: WalletClient & { account: { address: Addre
     persist: persistAt(`creator:${address.toLowerCase()}`),
     take: true,
   });
-  return { wallet, address, msgKey: deriveMsgKey(seed) };
+  return {
+    kind: 'browser', wallet, address, msgKey: deriveMsgKey(seed),
+    signMessage: (message) => wc.signMessage({ account: address, message }),
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

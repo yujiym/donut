@@ -34,3 +34,17 @@ test('the dashboard opens the creator account', async ({ app, browser, screen })
   await screen.getByRole('button', 'Connect wallet').tap();
   await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
 });
+
+test('a creator without a browser wallet can choose a passkey', async ({ app, screen }) => {
+  await app.open('/');
+  await screen.getByRole('button', 'Next').tap();
+  await screen.getByRole('button', 'Next').tap();
+  await expect(screen.getByRole('button', 'Sign with passkey')).toBeVisible();
+  await expect(screen.getByText('No browser wallet found', { exact: false })).toBeHidden();
+  await app.open('/dashboard');
+  await expect(screen.getByRole('button', 'Open with passkey')).toBeVisible();
+});
+
+// @e2e-dev/web 0.17.2's Browser fixture exposes no CDP session API.
+// The real PRF ceremony needs WebAuthn.enable/addVirtualAuthenticator(hasPrf: true),
+// so it is not simulated by replacing navigator.credentials in a browser test.

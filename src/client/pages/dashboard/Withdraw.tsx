@@ -1,13 +1,13 @@
 import type { FeeQuote, Token } from '@zerc20/wallet-sdk';
 import { useState } from 'preact/hooks';
-import { type Address, isAddress, parseUnits } from 'viem';
+import { isAddress, parseUnits } from 'viem';
 import { type CreatorSession, errorText, fmt, tokenKey, tokenLabel } from '../../lib/zerc20';
 
 export function Withdraw({ session }: { session: CreatorSession }) {
   const spendable = session.wallet.balances().filter((b) => b.spendable > 0n);
   const [tokenK, setTokenK] = useState('');
   const [amount, setAmount] = useState('');
-  const [to, setTo] = useState<string>(session.address);
+  const [to, setTo] = useState<string>(session.kind === 'passkey' ? '' : session.address);
   const [quote, setQuote] = useState<FeeQuote | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -30,7 +30,7 @@ export function Withdraw({ session }: { session: CreatorSession }) {
     setError('');
     try {
       setStatus('Proving on this device…');
-      const op = await session.wallet.withdraw({ to: to as Address, token: token!, amount: parseUnits(amount, token!.decimals), maxFee: quote.fee, unwrap: true });
+      const op = await session.wallet.withdraw({ to, token: token!, amount: parseUnits(amount, token!.decimals), maxFee: quote.fee, unwrap: true });
       setStatus('Sent. Waiting for the block…');
       await op.wait();
       setStatus('Withdrawn.');
@@ -51,7 +51,8 @@ export function Withdraw({ session }: { session: CreatorSession }) {
         </select>
         <input className="flex-1" inputMode="decimal" placeholder="Amount" value={amount} onInput={(e) => { setAmount(e.currentTarget.value); setQuote(null); }} />
       </div>
-      <label>To<input value={to} onInput={(e) => setTo(e.currentTarget.value)} /></label>
+      <label>To<input placeholder="0x…" value={to} onInput={(e) => setTo(e.currentTarget.value)} /></label>
+      {to && !isAddress(to) && <p className="text-bad">Enter a valid wallet address.</p>}
       {quote && <p className="text-ui text-muted">Fee {fmt(quote.fee, token)} (relayer {fmt(quote.relayer, token)} + {quote.protocolBps / 100}% protocol), on top of the amount.</p>}
       <div className="flex flex-wrap items-center gap-2">
         {!quote ? (

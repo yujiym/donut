@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useAccount, type Connector } from 'wagmi';
 import { connectWallet, useWallets } from '../lib/eth';
-import { type CreatorSession, accountId, errorText, openCreator } from '../lib/zerc20';
+import { type CreatorSession, accountId, errorText, openCreator, openPasskeyCreator } from '../lib/zerc20';
 import { Balances } from './dashboard/Balances';
 import { Messages } from './dashboard/Messages';
 import { Withdraw } from './dashboard/Withdraw';
@@ -16,18 +16,22 @@ export function Dashboard() {
 
   // Another account in the wallet: this session is not it any more.
   useEffect(() => {
-    if (session && address?.toLowerCase() !== session.address.toLowerCase()) {
+    if (session?.kind === 'browser' && address?.toLowerCase() !== session.address.toLowerCase()) {
       setSession(null);
     }
   }, [address, session]);
 
-  async function connect(wallet: Connector) {
+  async function connect(wallet: Connector | 'passkey') {
     setError('');
     try {
       setStatus('Connecting your wallet…');
-      const client = await connectWallet(wallet);
-      setStatus('Sign once to unlock your private account (this signature never leaves this device)…');
-      setSession(await openCreator(client));
+      if (wallet === 'passkey') {
+        setSession(await openPasskeyCreator());
+      } else {
+        const client = await connectWallet(wallet);
+        setStatus('Sign once to unlock your private account (this signature never leaves this device)…');
+        setSession(await openCreator(client));
+      }
       setStatus('');
     } catch (e) {
       setStatus('');
@@ -49,20 +53,17 @@ export function Dashboard() {
       <main>
         <h1>Dashboard</h1>
         <p className="text-ui text-muted">
-          Connect the wallet you signed your link with to see what you received and to withdraw it. No button yet?{' '}
+          Use the wallet or passkey you signed your link with to see what you received and to withdraw it. No button yet?{' '}
           <a href="/">Make one</a>.
         </p>
-        {wallets.length ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {wallets.map((w) => (
-              <button key={w.uid} onClick={() => connect(w)} disabled={!!status}>
-                {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="text-warn">No browser wallet found. Install MetaMask, Rabby or another wallet.</p>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {wallets.map((w) => (
+            <button key={w.uid} onClick={() => connect(w)} disabled={!!status}>
+              {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
+            </button>
+          ))}
+          <button onClick={() => connect('passkey')} disabled={!!status}>Open with passkey</button>
+        </div>
         {status && <p className="text-ui text-muted">{status}</p>}
         {error && <p className="text-bad">{error}</p>}
       </main>
