@@ -1,0 +1,37 @@
+{
+  "name": "donut",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy",
+    "deploy:mainnet": "cf deploy --mode mainnet",
+    "typecheck": "cf workers types && tsc -b",
+    "test": "vitest run",
+    "e2e": "E2E_TELEMETRY_DISABLED=1 e2e run"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.3.0",
+    "@noble/curves": "^2.3.0",
+    "@noble/hashes": "^2.3.0",
+    "@tanstack/react-query": "^5.108.4",
+    "@zerc20/wallet-sdk": "0.9.1",
+    "hono": "^4.13.23",
+    "preact": "^11.2.0",
+    "viem": "2.57.7",
+    "wagmi": "^3.7.12"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.8",
+    "@e2e-dev/web": "0.17.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "cf": "1.0.0-rc.7",
+    "e2e": "0.26.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^4.1.11"
+  }
+}
