@@ -1,0 +1,117 @@
+#!/usr/bin/env bash
+# Launch, check, drive, and tear down a private donut dev server for verification.
+# Usage: donut-verify up [port] | doctor | run <journey|feature-id...> [-- e2e run flags] | smoke | down
+set -euo pipefail
+
+ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+SKILL="$ROOT/.claude/skills/verify-donut"
+STATE="$ROOT/.e2e/verify/state"          # removed by `down`
+EVIDENCE="$ROOT/.e2e/verify/evidence"    # kept by `down`
+DEFAULT_PORT=5181                         # never 5173: that is `pnpm dev`'s port, often another checkout's server
+
+die() { echo "donut-verify: $*" >&2; exit 1; }
+port() { cat "$STATE/port" 2>/dev/null || die "no instance: run 'donut-verify up' first"; }
+pid() { cat "$STATE/pid" 2>/dev/null || die "no instance: run 'donut-verify up' first"; }
+alive() { [ -f "$STATE/pid" ] && kill -0 "$(cat "$STATE/pid")" 2>/dev/null; }
+listener() { ss -ltnpH "sport = :$1" | grep -oE 'pid=[0-9]+' | head -1 | cut -d= -f2 || true; }
+# True when $1 is $2 or one of its descendants.
+descends() { local p="$1"; while [ -n "$p" ] && [ "$p" -gt 1 ]; do [ "$p" = "$2" ] && return 0; p="$(ps -o ppid= -p "$p" | tr -d ' ')"; done; return 1; }
+
+cmd_up() {
+  local p="${1:-$DEFAULT_PORT}"
+  alive && die "already running (pid $(pid), port $(port)); run 'donut-verify down' first"
+  rm -rf "$STATE"; mkdir -p "$STATE" "$EVIDENCE"
+  if ss -ltn "sport = :$p" | grep -q LISTEN; then die "port $p is taken by a process this run did not start; pick another: donut-verify up <port>"; fi
+  [ -d "$ROOT/node_modules" ] || (cd "$ROOT" && pnpm install --frozen-lockfile)
+  echo "$p" > "$STATE/port"
+  git -C "$ROOT" rev-parse HEAD > "$STATE/head"
+  # `cf dev` runs in its own process group, and starts vite (with workerd under it) in a second group of its own.
+  # Both group ids are recorded so `down` stops exactly what this run started.
+  (cd "$ROOT" && exec setsid pnpm exec cf dev --port "$p" --strictPort > "$STATE/app.log" 2>&1) &
+  echo $! > "$STATE/pid"
+  for _ in $(seq 1 90); do
+    if curl -sf "http://localhost:$p/api/config" | grep -q network.json \
+       && curl -sf "http://localhost:$p/" | grep -q 'id="root"'; then
+      local owner; owner="$(listener "$p")"
+      descends "$owner" "$(pid)" || die "port $p answers, but pid $owner is not ours"
+      ps -o pgid= -p "$owner" | tr -d ' ' > "$STATE/vite-pgid"
+      echo "ready: http://localhost:$p (pid $(pid), log $STATE/app.log)"; return 0
+    fi
+    alive || { tail -20 "$STATE/app.log" >&2; die "dev server exited before it was ready"; }
+    sleep 1
+  done
+  tail -20 "$STATE/app.log" >&2; die "not ready after 90s"
+}
+
+cmd_doctor() {
+  local p ok=1 owner
+  p="$(port)"
+  if alive; then echo "OK   process $(pid) alive"; else echo "FAIL process $(cat "$STATE/pid" 2>/dev/null) not running"; ok=0; fi
+  owner="$(listener "$p")"
+  if [ -n "$owner" ] && descends "$owner" "$(pid)"; then echo "OK   port $p held by pid $owner, started by this run"
+  else echo "FAIL port $p is held by pid ${owner:-none}, which this run did not start"; ok=0; fi
+  if [ -n "$owner" ] && [ "$(readlink "/proc/$owner/cwd")" = "$ROOT" ]; then echo "OK   serving $ROOT"
+  else echo "FAIL server cwd is $( [ -n "$owner" ] && readlink "/proc/$owner/cwd" ), not $ROOT"; ok=0; fi
+  local cfg; cfg="$(curl -sf "http://localhost:$p/api/config" || true)"
+  if echo "$cfg" | grep -q 'testnet-v2.zerc20.io'; then echo "OK   /api/config -> testnet ($cfg)"
+  else echo "FAIL /api/config -> '${cfg:-no answer}' (expected the zERC20 testnet network.json)"; ok=0; fi
+  if [ "$(cat "$STATE/head")" = "$(git -C "$ROOT" rev-parse HEAD)" ]; then echo "OK   HEAD unchanged since launch ($(cut -c1-7 "$STATE/head"))"
+  else echo "WARN HEAD moved since launch: vite hot-reloads src/, but restart after config or dependency changes"; fi
+  [ "$ok" = 1 ] || exit 1
+}
+
+cmd_run() {
+  local p files=() args=() rid out
+  p="$(port)"; alive || die "instance not running; run 'donut-verify doctor'"
+  while [ $# -gt 0 ]; do
+    if [ "$1" = "--" ]; then shift; args=("$@"); break; fi
+    files+=("$SKILL/journeys/$1.e2e.ts"); [ -f "${files[-1]}" ] || die "no journey $1 (see $SKILL/journeys/)"; shift
+  done
+  [ ${#files[@]} -gt 0 ] || die "name at least one journey: $(cd "$SKILL/journeys" && ls | sed 's/.e2e.ts//' | tr '\n' ' ')"
+  rid="$(date +%Y%m%d-%H%M%S)-$(git -C "$ROOT" rev-parse --short HEAD)"
+  out="$EVIDENCE/$rid"
+  mkdir -p "$out"
+  echo "evidence: $out"
+  cd "$ROOT"
+  set +e
+  DONUT_VERIFY_PORT="$p" E2E_TELEMETRY_DISABLED=1 pnpm exec e2e run --config "$ROOT/e2e.verify.config.ts" \
+    --output "$out" --reporter list --trace on "${files[@]}" "${args[@]}" 2>&1 | tee "$out/run.log"
+  local code=${PIPESTATUS[0]}
+  set -e
+  echo "exit $code" | tee -a "$out/run.log"
+  echo "screenshots:"; find "$out" -name '*.png' | sort
+  return "$code"
+}
+
+cmd_smoke() {
+  local p rid out; p="$(port)"
+  rid="$(date +%Y%m%d-%H%M%S)-smoke"; out="$EVIDENCE/$rid"; mkdir -p "$out"
+  (cd "$ROOT" && node scripts/smoke-api.ts "http://localhost:$p") | tee "$out/smoke.txt"
+  curl -s -D "$out/badge.headers" -o "$out/badge.svg" "http://localhost:$p/badge.svg?text=verify%20run"
+  echo "evidence: $out"
+}
+
+cmd_down() {
+  local g groups=()
+  [ -f "$STATE/vite-pgid" ] && groups+=("$(cat "$STATE/vite-pgid")")
+  [ -f "$STATE/pid" ] && groups+=("$(cat "$STATE/pid")")
+  [ ${#groups[@]} -gt 0 ] || echo "no instance recorded"
+  for g in "${groups[@]}"; do
+    kill -0 -- "-$g" 2>/dev/null || continue
+    kill -TERM -- "-$g" 2>/dev/null || true
+    for _ in $(seq 1 10); do kill -0 -- "-$g" 2>/dev/null || break; sleep 1; done
+    kill -KILL -- "-$g" 2>/dev/null || true
+    echo "stopped process group $g"
+  done
+  rm -rf "$STATE"
+  echo "evidence kept in $EVIDENCE"
+}
+
+case "${1:-}" in
+  up) shift; cmd_up "$@" ;;
+  doctor) cmd_doctor ;;
+  run) shift; cmd_run "$@" ;;
+  smoke) cmd_smoke ;;
+  down) cmd_down ;;
+  *) sed -n 2,3p "$0"; exit 2 ;;
+esac
