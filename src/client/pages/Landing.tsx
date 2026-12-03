@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Connector } from 'wagmi';
 import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
+import { type AccountKind, AccountChoice } from '../components/AccountChoice';
 import { DEMO_PROFILE } from '../demo';
 import { connectWallet, useWallets } from '../lib/eth';
 import { tokenFromHash } from '../lib/useProfile';
@@ -26,6 +27,9 @@ export function Landing() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const wallets = useWallets();
+  // Until the creator picks, an installed wallet is the default; without one, a passkey.
+  const [choice, setKind] = useState<AccountKind | null>(null);
+  const kind = choice ?? (wallets.length ? 'browser' : 'passkey');
   const signedToken = useRef('');
   // A link opened from the address bar is already signed: it starts at its code.
   const [step, setStep] = useState<1 | 2 | 3>(tokenFromHash() ? 3 : 1);
@@ -145,20 +149,28 @@ export function Landing() {
           {changed && (
             <div className="grid gap-2">
               {signed && <p className="text-ui text-warn">Sign again to put your changes in the link.</p>}
+              <AccountChoice value={kind} onChange={setKind} />
               <div className="flex flex-wrap items-center gap-2">
-                {wallets.map((w) => (
-                  <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
-                    {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
-                  </button>
-                ))}
-                <button onClick={() => sign('passkey')} disabled={!!status || !draft.tokens.length}>Sign with passkey</button>
-                <button className="chip px-3 py-1.5 text-ui" onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>
-                  New passkey
-                </button>
+                {kind === 'browser' ? (
+                  wallets.length ? (
+                    wallets.map((w) => (
+                      <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
+                        {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
+                      </button>
+                    ))
+                  ) : (
+                    <p className="text-ui text-warn">No browser wallet found. Install one, or use a passkey.</p>
+                  )
+                ) : (
+                  <>
+                    <button onClick={() => sign('passkey')} disabled={!!status || !draft.tokens.length}>Sign with passkey</button>
+                    <button className="chip px-3 py-1.5 text-ui" onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>
+                      New passkey
+                    </button>
+                  </>
+                )}
               </div>
-              <p className="text-ui text-muted">
-                The account you sign with receives the tips. Use the same wallet or passkey to open your dashboard and spend them.
-              </p>
+              <p className="text-ui text-muted">This account receives the tips. Open your dashboard with it to withdraw.</p>
             </div>
           )}
           {status && <p className="text-ui text-muted">{status}</p>}

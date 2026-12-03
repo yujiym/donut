@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useAccount, type Connector } from 'wagmi';
+import { type AccountKind, AccountChoice } from '../components/AccountChoice';
 import { connectWallet, useWallets } from '../lib/eth';
 import { type CreatorSession, accountId, errorText, openCreator, openPasskeyCreator } from '../lib/zerc20';
 import { Balances } from './dashboard/Balances';
@@ -12,6 +13,8 @@ export function Dashboard() {
   const [error, setError] = useState('');
   const [syncs, setSyncs] = useState(0);
   const wallets = useWallets();
+  const [choice, setKind] = useState<AccountKind | null>(null);
+  const kind = choice ?? (wallets.length ? 'browser' : 'passkey');
   const { address } = useAccount();
 
   // Another account in the wallet: this session is not it any more.
@@ -57,13 +60,19 @@ export function Dashboard() {
           Use the wallet or passkey you signed your link with to see what you received and to withdraw it. No button yet?{' '}
           <a href="/">Make one</a>.
         </p>
+        <AccountChoice value={kind} onChange={setKind} />
         <div className="flex flex-wrap items-center gap-2">
-          {wallets.map((w) => (
-            <button key={w.uid} onClick={() => connect(w)} disabled={!!status}>
-              {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
-            </button>
-          ))}
-          <button onClick={() => connect('passkey')} disabled={!!status}>Open with passkey</button>
+          {kind === 'passkey' ? (
+            <button onClick={() => connect('passkey')} disabled={!!status}>Open with passkey</button>
+          ) : wallets.length ? (
+            wallets.map((w) => (
+              <button key={w.uid} onClick={() => connect(w)} disabled={!!status}>
+                {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
+              </button>
+            ))
+          ) : (
+            <p className="text-ui text-warn">No browser wallet found. Install one, or use a passkey.</p>
+          )}
         </div>
         {status && <p className="text-ui text-muted">{status}</p>}
         {error && <p className="text-bad">{error}</p>}
