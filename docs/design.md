@@ -227,12 +227,12 @@ The tip form picks a count of donuts, as Buy Me a Coffee picks coffees, and also
 
 ## Wallets
 
-Two ways in, decided 2026-12-03. Tippers also get WalletConnect (2026-12-04), see below.
+Creators can use a browser wallet or a passkey, on desktop or phone. Both paths sign links and open the dashboard. Tippers pay from a browser wallet, or from a phone wallet over WalletConnect (2026-12-04, see below). Tipper passkey payments (path B) remain planned.
 
-| | Desktop: browser wallet | Phone: zERC20 passkey wallet |
+| | Desktop: browser wallet | Passkey wallet on donut |
 | --- | --- | --- |
 | Library | wagmi (injected wallets found by EIP-6963) | `@zerc20/wallet-sdk` with a passkey, no external wallet |
-| Creator's account | The wallet's EOA. Seed from `seedFromSignature` | `accountKey(seed)`, a local account derived from the seed (seed.ts:25-32). The seed is the passkey's PRF output, asked for in the click that needs it (`OpenOptions.seed` as a function, wallet.ts:127-133) |
+| Creator's account | The wallet's EOA. Seed from `seedFromSignature` | `accountKey(seed)`, a local account derived from the seed (seed.ts:25-32). The seed is fetched from storage using PRF, or the PRF output for a new account. `OpenOptions.seed` is a function, so withdrawals ask for the same passkey in the click that needs it |
 | Creator signs the token with | The wallet (`personal_sign`) | The local account. Same token format, so the page cannot tell them apart |
 | Tipper pays by | Path A: approve and wrap from the EOA. Payer and amount public | Path B: `send({ to: accountId(creator) })` from a zERC20 balance (wallet.ts:1680-1705). Payer, recipient, and amount all hidden. A relayer sends it, so no gas |
 | Tipper funds by | Their own wallet | `depositAddress(token)` (wallet.ts:1456-1499): send the underlying asset from an exchange or another wallet, no gas, less the relayer's fee. Spendable after screening and a proved root (10 to 20 minutes) |
@@ -245,7 +245,9 @@ What this changes:
 - **The prover runs in the phone's browser.** `send` proves a JoinSplit locally (`preloadProver`). Speed and memory on mid-range phones are unknown (spike 9).
 - **Passkeys without PRF do not work.** Some providers return no PRF output (for example passkeys stored in Bitwarden), and some devices return it only on a second authentication after creation. Check right after creating the passkey and say plainly when it cannot be used.
 - **Tippers rarely fund a new passkey wallet.** Someone without a wallet has no USDC or JPYC, and card onramps (KYC, minimums, fees) cost more than a donut. So Path B waits, and tippers on a phone pay from the wallet app they already have: the tip page (`/p`) offers WalletConnect (wagmi's `walletConnect` connector, QR or deep link) next to browser wallets. Only WalletConnect, not Reown AppKit's social or email logins. The compact embed keeps handing off to `/p`, because the QR dialog needs the whole window. The Reown Cloud project ID is in `eth.ts` (public; Reown serves it only on the domains allowed there), and `VITE_WC_PROJECT_ID` overrides it. Creators keep the browser wallet or passkey choice.
-- **zERC20 compatibility.** If the PRF salt matches zERC20's own app, the same passkey opens the same account there, which is the exit if donut goes away. The salt convention is not documented in the SDK (spike 10).
+- **Creator passkeys.** Donut implements WebAuthn with PRF and a discoverable credential. The Sign step offers both "Sign with passkey" (an existing one) and "New passkey". Creation retries authentication once when the provider returns no PRF output. The fixed salt is `donut/wallet/prf/v1`. Seeds and private keys stay in memory; only the SDK's encrypted wallet state is persisted locally. Storage SDK `fetchPasskeySeed` / `storePasskeySeed` let the synced passkey find the same seed on another device. Storage errors stop opening rather than creating a different account. Passkey withdrawals require a destination address; browser-wallet withdrawals still default to that wallet's address.
+- **Recovery phrase.** A passkey account is bound to this site's domain: if the site stops serving it, the passkey can no longer open the account, and whoever later controls the domain could ask for it. So the seed is also shown as its 24 BIP-39 words, the zERC20 SDK's own convention (`accountKey` derives the public account from them at m/44'/60'/0'/0/0). The dashboard shows them after asking the passkey again, and the Sign step points a new passkey creator there. "Use recovery phrase" on the dashboard opens the account from the words without the passkey. Any wallet given the words opens the same public account; whether zERC20's own app takes them as a restore is not checked yet.
+- **RP isolation and zERC20 compatibility.** The RP ID is `location.hostname`, so `donut-test.0x7.sh` and `donut.0x7.sh` have separate passkeys and accounts. Matching zERC20's PRF salt alone cannot share an account: a passkey for `wallet.zerc20.io` cannot be used from donut. A shared account needs the zERC20 team to publish `https://wallet.zerc20.io/.well-known/webauthn` with donut in its related origins (currently 404), and coordination of the RP ID, PRF salt and seed convention. Donut currently uses its own RP ID.
 
 ## Payment paths
 
@@ -381,7 +383,7 @@ The reason not to make everything Web Components: the host page could not be sto
 7. Whether a tip message can ride in the deposit record's trailing bytes (decision 2): write it through storage-sdk's lower-level plan/submit path, and confirm the creator's `refresh` returns it while the SDK's own reader still parses the record.
 8. Measure the time between the inbox announcement and the wrap in spike 1, to state the first-payment linkage honestly.
 9. Path B on a phone: `preloadProver` and `send` time and memory on a mid-range Android and an iPhone.
-10. The PRF salt zERC20's own app uses, so a donut passkey opens the same account there.
+10. Coordinate related origins, RP ID and the PRF/seed convention with the zERC20 team if sharing accounts with their app is wanted.
 
 **Implementation**
 

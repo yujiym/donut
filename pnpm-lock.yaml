@@ -20,12 +20,18 @@ importers:
       '@noble/hashes':
         specifier: ^2.3.0
         version: 2.4.0
+      '@scure/bip39':
+        specifier: 2.4.0
+        version: 2.4.0
       '@tanstack/react-query':
         specifier: ^5.108.4
         version: 5.108.4(@types/react@19.3.3)(react@19.3.1)
       '@walletconnect/ethereum-provider':
         specifier: 2.26.1
         version: 2.26.1(@types/react@19.3.3)(debug@4.4.3(supports-color@10.2.2))(react@19.3.1)(supports-color@10.2.2)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.1))(zod@4.6.7)
+      '@zerc20/storage-sdk':
+        specifier: 0.7.1
+        version: 0.7.1
       '@zerc20/wallet-sdk':
         specifier: 0.9.1
         version: 0.9.1(viem@2.57.7(typescript@6.0.3)(zod@4.6.7))
