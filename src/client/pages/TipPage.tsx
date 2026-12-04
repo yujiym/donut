@@ -18,7 +18,7 @@ export function TipPage() {
         <Avatar profile={profile} />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl">{profile.name || 'Anonymous creator'}</h1>
-          <p className="text-ui text-muted" title={`signed by ${profile.address}\nzERC20 ID ${accountId(profile.address)}`}>
+          <p className="mt-1.5 text-ui text-muted" title={`signed by ${profile.address}\nzERC20 ID ${accountId(profile.address)}`}>
             <SealCheck className="text-good" /> Signed by {profile.address.slice(0, 6)}…{profile.address.slice(-4)}
           </p>
         </div>
