@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Connector } from 'wagmi';
 import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
+import { type AccountKind, AccountChoice } from '../components/AccountChoice';
 import { DEMO_PROFILE } from '../demo';
 import { connectWallet, useWallets } from '../lib/eth';
 import { tokenFromHash } from '../lib/useProfile';
-import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, tokenKey } from '../lib/zerc20';
+import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, openPasskeyCreator, tokenKey } from '../lib/zerc20';
 import { HowItWorks } from './landing/HowItWorks';
 import { DEFAULT_LOOK, type Look } from './maker/look';
 import { LookFields } from './maker/LookFields';
@@ -25,7 +26,12 @@ export function Landing() {
   const [tokens, setTokens] = useState<Token[] | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // A passkey made just now has no backup yet: the Sign step points to it.
+  const [newPasskey, setNewPasskey] = useState(false);
   const wallets = useWallets();
+  // Until the creator picks, an installed wallet is the default; without one, a passkey.
+  const [choice, setKind] = useState<AccountKind | null>(null);
+  const kind = choice ?? (wallets.length ? 'browser' : 'passkey');
   const signedToken = useRef('');
   // A link opened from the address bar is already signed: it starts at its code.
   const [step, setStep] = useState<1 | 2 | 3>(tokenFromHash() ? 3 : 1);
@@ -62,14 +68,19 @@ export function Landing() {
     );
   }, []);
 
-  async function sign(wallet: Connector) {
+  async function sign(wallet: Connector | 'passkey' | 'create-passkey') {
     setError('');
     let session: Awaited<ReturnType<typeof openCreator>> | null = null;
     try {
-      setStatus('Connecting your wallet…');
-      const wc = await connectWallet(wallet);
-      setStatus('Sign once to set up your private account (this signature never leaves this device)…');
-      session = await openCreator(wc);
+      if (typeof wallet === 'string') {
+        setStatus(wallet === 'create-passkey' ? 'Create your passkey…' : 'Unlock with your passkey…');
+        session = await openPasskeyCreator(wallet === 'create-passkey');
+      } else {
+        setStatus('Connecting your wallet…');
+        const wc = await connectWallet(wallet);
+        setStatus('Sign once to set up your private account (this signature never leaves this device)…');
+        session = await openCreator(wc);
+      }
       const profile: Profile = {
         address: session.address,
         name: draft.name.trim(),
@@ -83,11 +94,14 @@ export function Landing() {
       if (errors.length) throw new Error(errors.join(' · '));
       setStatus('Sign your link…');
       const payload = encodePayload(profile);
-      const token = makeToken(payload, await wc.signMessage({ account: session.address, message: profileMessage(payload) }));
+      const message = profileMessage(payload);
+      const signature = await session.signMessage(message);
+      const token = makeToken(payload, signature);
       // The address bar now holds the link: a bookmark or a reload comes back to it.
       history.replaceState(null, '', `/#${token}`);
       signedToken.current = token;
       setSigned({ token, profile });
+      if (wallet === 'create-passkey') setNewPasskey(true);
       setStatus('');
     } catch (e) {
       setStatus('');
@@ -138,24 +152,37 @@ export function Landing() {
           {changed && (
             <div className="grid gap-2">
               {signed && <p className="text-ui text-warn">Sign again to put your changes in the link.</p>}
-              {wallets.length ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {wallets.map((w) => (
-                    <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
-                      {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
+              <AccountChoice value={kind} onChange={setKind} />
+              <div className="flex flex-wrap items-center gap-2">
+                {kind === 'browser' ? (
+                  wallets.length ? (
+                    wallets.map((w) => (
+                      <button key={w.uid} onClick={() => sign(w)} disabled={!!status || !draft.tokens.length}>
+                        {wallets.length > 1 ? `Sign with ${w.name}` : 'Sign with your wallet'}
+                      </button>
+                    ))
+                  ) : (
+                    <p className="text-ui text-warn">No browser wallet found. Install one, or use a passkey.</p>
+                  )
+                ) : (
+                  <>
+                    <button onClick={() => sign('passkey')} disabled={!!status || !draft.tokens.length}>Sign with passkey</button>
+                    <button className="chip px-3 py-1.5 text-ui" onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>
+                      New passkey
                     </button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-warn">No browser wallet found. Install MetaMask, Rabby or another wallet to sign your link.</p>
-              )}
-              <p className="text-ui text-muted">
-                The wallet you sign with receives the tips: it becomes your zERC20 account, and only it can spend them.
-              </p>
+                  </>
+                )}
+              </div>
+              <p className="text-ui text-muted">This account receives the tips. Open your dashboard with it to withdraw.</p>
             </div>
           )}
           {status && <p className="text-ui text-muted">{status}</p>}
           {error && <p className="text-bad">{error}</p>}
+          {signed && newPasskey && (
+            <p className="text-ui text-warn">
+              🔐 Your passkey works only on {location.hostname}. <a href="/dashboard">Back up its recovery phrase</a> to keep access to your tips.
+            </p>
+          )}
           {signed && <Result profile={signed.profile} token={signed.token} look={look} />}
         </Step>
       </section>
