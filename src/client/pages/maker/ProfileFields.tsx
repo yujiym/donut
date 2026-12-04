@@ -33,9 +33,10 @@ export function AcceptsFields(props: { draft: Draft; setDraft: Dispatch<StateUpd
   return (
     <div className="grid gap-3">
       {tokens === null ? <p className="text-ui text-muted">Loading…</p> : <TokenPicker tokens={tokens} value={d.tokens} onChange={(v) => set('tokens', v)} />}
-      <label className="flex flex-wrap items-center gap-2">
-        <input type="checkbox" className="w-auto" checked={d.messages} onChange={(e) => set('messages', e.currentTarget.checked)} />
-        Take messages with tips (encrypted to you, on chain)
+      {/* The text wraps beside the box, not under it, on a phone. */}
+      <label className="flex items-start gap-2">
+        <input type="checkbox" className="mt-1 w-auto shrink-0" checked={d.messages} onChange={(e) => set('messages', e.currentTarget.checked)} />
+        <span>Take messages with tips (encrypted to you, on chain)</span>
       </label>
     </div>
   );

@@ -10,6 +10,8 @@ describe('maker on /', () => {
     await expect(screen.getByRole('heading', 'Accepts')).toBeVisible();
     await expect(screen.getByLabel('Take messages with tips (encrypted to you, on chain)')).toBeChecked();
     await expect(screen.getByLabel('Name')).toBeHidden();
+    // Next waits for the token list from testnet: the capture shows the picker, not "Loading…".
+    await expect(screen.getByRole('button', 'Next')).toBeEnabled({ timeout: 30_000 });
     await app.screenshot('maker-steps accepts');
     await screen.getByRole('button', 'Next').tap();
     await expect(screen.getByText('Who tippers see on your tip page', { exact: false })).toBeVisible();
