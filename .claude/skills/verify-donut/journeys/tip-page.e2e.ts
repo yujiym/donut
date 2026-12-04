@@ -39,4 +39,22 @@ describe('tip page /p#<token>', () => {
     await expect(screen.getByText(/Your wallet holds 0 USDC: not enough for this tip/)).toBeVisible();
     await app.screenshot('tip-send balance check refused');
   });
+
+  test('tip-coin-change: picking another coin clears the last balance error', async ({ app, browser, screen }) => {
+    await installWallet(browser, 'tipper');
+    await app.open(`/p#${await signedToken('creator', '', ['11155111:zUSDC', '84532:zUSDC'])}`);
+    test.skip(await isPhone(browser), 'same at every size');
+    await expect(screen.getByRole('button', 'Tip 2 USDC')).toBeEnabled();
+    await screen.getByRole('button', 'Tip 2 USDC').tap();
+    const refused = screen.getByText(/Your wallet holds 0 USDC: not enough for this tip/);
+    await expect(refused).toBeVisible();
+    await app.screenshot('tip-coin-change Sepolia refused');
+    await browser.evaluate(() => {
+      const select = document.querySelector('select')!;
+      select.value = '84532:zUSDC';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(refused).toBeHidden();
+    await app.screenshot('tip-coin-change Base Sepolia picked, error gone');
+  });
 });

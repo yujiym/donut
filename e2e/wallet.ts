@@ -93,14 +93,14 @@ export async function installWallet(browser: Browser, role: string, opts: { stri
 }
 
 /** A link signed by `role`'s test key, as the dashboard would make it. */
-export async function signedToken(role: string, msgKey = ''): Promise<string> {
+export async function signedToken(role: string, msgKey = '', tokens = ['84532:zUSDC']): Promise<string> {
   const account = testAccount(role);
   const payload = encodePayload({
     address: account.address,
     name: 'E2E creator',
     bio: '',
     avatarUrl: '',
-    tokens: ['84532:zUSDC'],
+    tokens,
     msgKey,
   });
   return makeToken(payload, await account.signMessage({ message: profileMessage(payload) }));

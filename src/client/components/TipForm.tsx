@@ -70,6 +70,12 @@ export function TipForm(props: {
   const hasMessage = takesMessages && (message.trim() || from.trim());
   const bytesLeft = MAX_MESSAGE_BYTES - messageBytes({ text: message.trim(), from: from.trim() });
 
+  // An error is about the coin it was tried with, so another coin starts clean.
+  function pickToken(k: string) {
+    setTokenK(k);
+    setError('');
+  }
+
   async function submit(wallet: Connector) {
     if (!token) return;
     setChoosing(false);
@@ -194,7 +200,7 @@ export function TipForm(props: {
             <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted">{symbol}</span>
           </label>
           {tokens.length > 1 && (
-            <select className="w-auto" aria-label="Pay with" value={token ? tokenKey(token) : ''} disabled={busy} onChange={(e) => setTokenK(e.currentTarget.value)}>
+            <select className="w-auto" aria-label="Pay with" value={token ? tokenKey(token) : ''} disabled={busy} onChange={(e) => pickToken(e.currentTarget.value)}>
               {tokens.map((t) => <option key={tokenKey(t)} value={tokenKey(t)}>{tokenLabel(t)}</option>)}
             </select>
           )}
@@ -245,7 +251,7 @@ export function TipForm(props: {
       {tokens.length > 1 && (
         <label>
           Pay with
-          <select value={token ? tokenKey(token) : ''} onChange={(e) => setTokenK(e.currentTarget.value)} disabled={busy}>
+          <select value={token ? tokenKey(token) : ''} onChange={(e) => pickToken(e.currentTarget.value)} disabled={busy}>
             {tokens.map((t) => (
               <option key={tokenKey(t)} value={tokenKey(t)}>{tokenLabel(t)}</option>
             ))}

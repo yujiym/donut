@@ -7,6 +7,7 @@
 - `tip-verify` refuses a link signed by another key with "This link was not signed by the account it pays".
 - `tip-no-wallet` with no browser wallet shows the creator, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` that pays through WalletConnect. The `WalletConnect` link is hidden.
 - `tip-send` with a wallet shows `Tip 2 USDC` and `WalletConnect`. Choosing `5 donuts, 10 USDC` makes it `Tip 10 USDC`. Tapping it runs the flow up to the balance check, "Your wallet holds 0 USDC: not enough for this tip."
+- `tip-coin-change`: an error belongs to the coin it was tried with. Picking another coin under Pay with clears it.
 - `tip-amount` (not in the journey yet) types a non-donut amount in the `Amount in USDC` field, which shows the unusual-amount warning.
 - `tip-message` (not in the journey yet) needs `signedToken('creator', <msgKey>)`. It shows a `Message (optional)` box. The "encrypted so only the creator can read it" note shows only in the compact widget form. No form renders a "Your name (optional)" field.
 
@@ -25,6 +26,7 @@ Preconditions:
 - **Forged link.** Open `/p#<forged token>`. Run `$S run tip-page -- --target desktop --grep tip-verify`. The refusal text shows. Screenshot `tip-verify forged link refused`.
 - **No wallet.** Open `/p#<token>` with no wallet installed (`--grep tip-no-wallet`). The `E2E creator` heading, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` show, and `WalletConnect` does not. Screenshot `tip-no-wallet creator shown, WalletConnect tip button`. Tapping it would open the WalletConnect modal, which the journey does not drive.
 - **Tip.** Install the `tipper` wallet and open `/p#<token>` (`--grep tip-send`). `Tip 2 USDC` and `WalletConnect` show. Choose `5 donuts, 10 USDC`, and `Tip 10 USDC` is enabled. Screenshot `tip-send before tap…`. Tap it. The balance-check error shows. Screenshot `tip-send balance check refused`.
+- **Coin change.** Install the `tipper` wallet and open a link that takes USDC on Sepolia and on Base Sepolia (`--grep tip-coin-change`). Tap `Tip 2 USDC`, and the balance-check error shows. Screenshot `tip-coin-change Sepolia refused`. Pick Base Sepolia under Pay with, and the error is gone. Screenshot `tip-coin-change Base Sepolia picked, error gone`.
 
 ## Gotchas
 
