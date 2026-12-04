@@ -14,8 +14,31 @@ describe('dashboard', () => {
     await expect(screen.getByText('Nothing yet. Tips show here', { exact: false })).toBeVisible();
     await expect(screen.getByRole('heading', 'Messages')).toBeVisible();
     await expect(screen.getByText('No messages yet.')).toBeVisible();
-    // Withdraw renders only with a spendable balance; the test keys never hold one (features/dashboard.md, Gotchas).
-    await expect(screen.getByRole('heading', 'Withdraw')).toBeHidden();
+    // Withdraw opens from a balance row, and rows need a spendable balance; the test keys never hold one.
+    await expect(screen.getByRole('button', 'Withdraw')).toBeHidden();
     await app.screenshot('dashboard-open connected');
+  });
+
+  test('dashboard-account: the account menu shows the zERC20 ID and signs out [same at every size]', async ({ app, browser, screen }) => {
+    const account = await installWallet(browser, 'creator');
+    await app.open('/dashboard');
+    test.skip(await isPhone(browser), 'same at every size');
+    await screen.getByRole('button', 'Connect wallet').tap();
+    await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
+    await screen.getByRole('button', `Account ${account.address}`).tap();
+    await expect(screen.getByText('zERC20 ID zerc20id', { exact: false })).toBeVisible();
+    await app.screenshot('dashboard-account menu');
+    await screen.getByRole('button', 'Sign out').tap();
+    await expect(screen.getByRole('heading', 'Open your dashboard')).toBeVisible();
+    await app.screenshot('dashboard-account signed out');
+  });
+
+  test('dashboard-footer: How it works leads to that section of the top page', async ({ app, browser, screen }) => {
+    await app.open('/dashboard');
+    await app.screenshot('dashboard-footer before');
+    await screen.getByRole('link', 'How it works').tap();
+    await expect(screen.getByRole('heading', 'How it works')).toBeInViewport();
+    await expect(screen.getByText('not a valid donut link', { exact: false })).toBeHidden();
+    await app.screenshot('dashboard-footer how it works');
   });
 });

@@ -1,25 +1,39 @@
-import type { FeeQuote, Token } from '@zerc20/wallet-sdk';
-import { useState } from 'preact/hooks';
-import { isAddress, parseUnits } from 'viem';
-import { type CreatorSession, errorText, fmt, tokenKey, tokenLabel } from '../../lib/zerc20';
+import type { Balance, FeeQuote } from '@zerc20/wallet-sdk';
+import { useEffect, useState } from 'preact/hooks';
+import { formatUnits, isAddress, parseUnits } from 'viem';
+import { type CreatorSession, errorText, fmt, payingSymbol } from '../../lib/zerc20';
 
-export function Withdraw({ session }: { session: CreatorSession }) {
-  const spendable = session.wallet.balances().filter((b) => b.spendable > 0n);
-  const [tokenK, setTokenK] = useState('');
+/** Withdrawing one token's balance, opened under its row in Received. */
+export function Withdraw({ session, balance }: { session: CreatorSession; balance: Balance }) {
+  const token = balance.token;
   const [amount, setAmount] = useState('');
   const [to, setTo] = useState<string>(session.kind === 'browser' ? session.address : '');
   const [quote, setQuote] = useState<FeeQuote | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-
-  const token: Token | undefined = (spendable.find((b) => tokenKey(b.token) === tokenK) ?? spendable[0])?.token;
-  if (!token) return null;
+  // The proof needs some 25 MB of prover files: fetch them while the form is filled in.
+  useEffect(() => void session.wallet.preloadProver().catch(() => {}), [session]);
+  const fees = (value: bigint) => session.wallet.fees({ kind: 'withdraw', token, amount: value });
 
   async function getQuote() {
     setError('');
     setQuote(null);
     try {
-      setQuote(await session.wallet.fees({ kind: 'withdraw', token: token!, amount: parseUnits(amount, token!.decimals) }));
+      setQuote(await fees(parseUnits(amount, token.decimals)));
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  /** All of it, less the fees (the SDK's figure, merges included). */
+  async function max() {
+    setError('');
+    setQuote(null);
+    try {
+      const m = await session.wallet.maxAmount({ kind: 'withdraw', token });
+      if (m.amount <= 0n) throw new Error('This balance does not cover the withdrawal fee.');
+      setAmount(formatUnits(m.amount, token.decimals));
+      setQuote(await fees(m.amount));
     } catch (e) {
       setError(errorText(e));
     }
@@ -30,7 +44,7 @@ export function Withdraw({ session }: { session: CreatorSession }) {
     setError('');
     try {
       setStatus('Proving on this device…');
-      const op = await session.wallet.withdraw({ to, token: token!, amount: parseUnits(amount, token!.decimals), maxFee: quote.fee, unwrap: true });
+      const op = await session.wallet.withdraw({ to, token, amount: parseUnits(amount, token.decimals), maxFee: quote.fee, unwrap: true });
       setStatus('Sent. Waiting for the block…');
       await op.wait();
       setStatus('Withdrawn.');
@@ -42,27 +56,28 @@ export function Withdraw({ session }: { session: CreatorSession }) {
   }
 
   return (
-    <section className="card">
-      <h2>Withdraw</h2>
+    <div className="grid gap-2 rounded-card bg-bg p-3">
+      <div className="flex gap-2">
+        <input
+          inputMode="decimal"
+          aria-label={`Amount in ${payingSymbol(token)}`}
+          placeholder="Amount"
+          value={amount}
+          onInput={(e) => { setAmount(e.currentTarget.value); setQuote(null); }}
+        />
+        <button className="chip shrink-0 px-3 text-ui" onClick={max} disabled={!!status && status !== 'Withdrawn.'}>Max</button>
+      </div>
+      <input aria-label="To" placeholder="To 0x…" value={to} onInput={(e) => setTo(e.currentTarget.value)} />
+      {to && !isAddress(to) && <p className="text-ui text-bad">Enter a valid wallet address.</p>}
       <p className="text-ui text-warn">A withdrawal is public: the address and amount show on chain. Withdrawing straight to an exchange links it to you.</p>
-      <div className="flex flex-wrap items-center gap-2">
-        <select className="flex-1" value={tokenKey(token)} onChange={(e) => { setTokenK(e.currentTarget.value); setQuote(null); }}>
-          {spendable.map((b) => <option key={tokenKey(b.token)} value={tokenKey(b.token)}>{tokenLabel(b.token)} · {fmt(b.spendable, b.token)}</option>)}
-        </select>
-        <input className="flex-1" inputMode="decimal" placeholder="Amount" value={amount} onInput={(e) => { setAmount(e.currentTarget.value); setQuote(null); }} />
-      </div>
-      <label>To<input placeholder="0x…" value={to} onInput={(e) => setTo(e.currentTarget.value)} /></label>
-      {to && !isAddress(to) && <p className="text-bad">Enter a valid wallet address.</p>}
       {quote && <p className="text-ui text-muted">Fee {fmt(quote.fee, token)} (relayer {fmt(quote.relayer, token)} + {quote.protocolBps / 100}% protocol), on top of the amount.</p>}
-      <div className="flex flex-wrap items-center gap-2">
-        {!quote ? (
-          <button onClick={getQuote} disabled={!(Number(amount) > 0)}>Quote fee</button>
-        ) : (
-          <button onClick={withdraw} disabled={!isAddress(to) || !!status && status !== 'Withdrawn.'}>Withdraw</button>
-        )}
-        {status && <span className="text-ui text-muted">{status}</span>}
-      </div>
+      {!quote ? (
+        <button onClick={getQuote} disabled={!(Number(amount) > 0)}>Quote fee</button>
+      ) : (
+        <button onClick={withdraw} disabled={!isAddress(to) || (!!status && status !== 'Withdrawn.')}>Withdraw {amount} {payingSymbol(token)}</button>
+      )}
+      {status && <p className="text-ui text-muted">{status}</p>}
       {error && <p className="text-bad">{error}</p>}
-    </section>
+    </div>
   );
 }

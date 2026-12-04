@@ -1,5 +1,9 @@
-import type { Wallet } from '@zerc20/wallet-sdk';
-import { CHAIN_NAMES, fmt } from '../../lib/zerc20';
+import type { Balance } from '@zerc20/wallet-sdk';
+import { useState } from 'preact/hooks';
+import { CHAIN_ICONS, TOKEN_ICONS } from '../../lib/icons';
+import { CHAIN_NAMES, type CreatorSession, fmt, payingSymbol, tokenKey } from '../../lib/zerc20';
+import { formatUnits } from 'viem';
+import { Withdraw } from './Withdraw';
 
 const REASON: Record<string, string> = {
   screening: 'screening',
@@ -8,45 +12,49 @@ const REASON: Record<string, string> = {
   'roots-halted': 'halted',
 };
 
-export function Balances({ wallet }: { wallet: Wallet }) {
-  const balances = wallet.balances().filter((b) => b.spendable > 0n || b.pending.length || b.blocked > 0n);
-  const activity = wallet.activity().filter((a) => a.kind === 'deposited' || a.kind === 'received' || a.kind === 'sale').slice(0, 20);
+/** One row per token held, each with its own withdraw form, opened in place. */
+export function Balances({ session }: { session: CreatorSession }) {
+  const [open, setOpen] = useState('');
+  const balances = session.wallet.balances().filter((b) => b.spendable > 0n || b.pending.length || b.blocked > 0n);
   return (
     <section className="card">
       <h2>Received</h2>
       {!balances.length && <p className="text-ui text-muted">Nothing yet. Tips show here about 10–20 minutes after they are sent.</p>}
-      {balances.length > 0 && (
-        <table>
-          <tbody>
-            {balances.map((b) => (
-              <tr key={`${b.token.chainId}:${b.token.tokenId}`}>
-                <td>{CHAIN_NAMES[String(b.token.chainId)]}</td>
-                <td><strong>{fmt(b.spendable, b.token)}</strong></td>
-                <td className="text-ui text-muted">
-                  {b.pending.map((p) => `+${fmt(p.amount, b.token)} ${REASON[p.reason] ?? p.reason}`).join(', ')}
-                  {b.blocked > 0n && <span className="text-bad"> {fmt(b.blocked, b.token)} rejected</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {activity.length > 0 && (
-        <details>
-          <summary className="text-ui text-muted">Recent tips</summary>
-          <table>
-            <tbody>
-              {activity.map((a) => (
-                <tr key={a.id}>
-                  <td className="text-ui text-muted">{a.at?.toLocaleString() ?? '…'}</td>
-                  <td>{fmt(a.amount, a.token)}</td>
-                  <td className="text-ui text-muted">{CHAIN_NAMES[String(a.token.chainId)]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      )}
+      {balances.map((b, i) => {
+        const key = tokenKey(b.token);
+        return (
+          <div key={key} className={`grid gap-3 ${i ? 'border-t border-line pt-3' : ''}`}>
+            <Row b={b} open={open === key} onWithdraw={() => setOpen(open === key ? '' : key)} />
+            {open === key && <Withdraw session={session} balance={b} />}
+          </div>
+        );
+      })}
     </section>
+  );
+}
+
+function Row({ b, open, onWithdraw }: { b: Balance; open: boolean; onWithdraw: () => void }) {
+  const symbol = payingSymbol(b.token);
+  const chain = String(b.token.chainId);
+  return (
+    <div className="flex items-center gap-3">
+      <img src={TOKEN_ICONS[symbol]} alt="" className="size-8 shrink-0" />
+      <div className="grid min-w-0 flex-1 leading-tight">
+        <strong className="text-xl">{formatUnits(b.spendable, b.token.decimals)}</strong>
+        <span className="flex flex-wrap items-center gap-1 text-badge text-muted">
+          {b.token.symbol} ·{CHAIN_ICONS[chain] && <img src={CHAIN_ICONS[chain]} alt="" className="size-3.5" />}
+          {CHAIN_NAMES[chain] ?? chain}
+          {b.pending.map((p, i) => (
+            <span key={i}>· +{fmt(p.amount, b.token)} {REASON[p.reason] ?? p.reason}</span>
+          ))}
+          {b.blocked > 0n && <span className="text-bad">· {fmt(b.blocked, b.token)} rejected</span>}
+        </span>
+      </div>
+      {b.spendable > 0n && (
+        <button className={`px-3 py-1 text-ui ${open ? 'chip' : ''}`} aria-expanded={open} onClick={onWithdraw}>
+          Withdraw
+        </button>
+      )}
+    </div>
   );
 }

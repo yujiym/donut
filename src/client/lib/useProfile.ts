@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
-import { type Profile, ProfileError, readToken } from '../../shared/profile';
+import { MIN_TOKEN_LENGTH, type Profile, ProfileError, readToken } from '../../shared/profile';
 
-/** The profile token in the URL's fragment (`#<token>`): the server never sees it. */
-export const tokenFromHash = () => decodeURIComponent(location.hash.replace(/^#/, ''));
+/** The profile token in the URL's fragment (`#<token>`): the server never sees it. `#how-it-works` is a section. */
+export function tokenFromHash(): string {
+  const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  return h.length >= MIN_TOKEN_LENGTH ? h : '';
+}
 
 export function useProfile() {
   const [token, setToken] = useState(tokenFromHash);

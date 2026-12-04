@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Connector } from 'wagmi';
 import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
 import { type AccountKind, AccountChoice } from '../components/AccountChoice';
+import { SiteFooter } from '../components/SiteFooter';
 import { DEMO_PROFILE, EXAMPLE_NAME, EXAMPLE_ORIGIN, EXAMPLE_TOKEN } from '../demo';
 import { connectWallet, useWallets } from '../lib/eth';
 import { tokenFromHash } from '../lib/useProfile';
@@ -38,6 +39,11 @@ export function Landing() {
   const signedToken = useRef('');
   // A link opened from the address bar is already signed: it starts at its code.
   const [step, setStep] = useState<1 | 2 | 3>(tokenFromHash() ? 3 : 1);
+
+  // `/#how-it-works` (the other pages' footer): the section renders after the browser looked for it.
+  useEffect(() => {
+    if (location.hash && !tokenFromHash()) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
 
   // `/#<token>` opens that link for editing, also when only the fragment changes (no reload).
   useEffect(() => {
@@ -197,13 +203,7 @@ export function Landing() {
 
       <HowItWorks />
 
-      <footer className="mt-auto flex flex-wrap justify-center gap-x-4 gap-y-1 pt-8 pb-8 text-ui text-muted [&_a]:text-fg">
-        <a href="https://github.com/yujiym/donut" target="_blank" rel="noreferrer">GitHub</a>
-        <a href="/dashboard">Dashboard</a>
-        <span>
-          Built on <a href="https://zerc20.io" target="_blank" rel="noreferrer">zERC20</a>
-        </span>
-      </footer>
+      <SiteFooter here="home" />
     </main>
   );
 }

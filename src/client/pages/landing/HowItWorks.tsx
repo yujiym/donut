@@ -4,7 +4,7 @@ import { TOKEN_ICONS } from '../../lib/icons';
 /** Four small scenes drawn from the real screens, a few words each: the pictures carry the explanation. */
 export function HowItWorks() {
   return (
-    <section aria-labelledby="how-title" className="grid gap-4 pt-8 pb-8">
+    <section id="how-it-works" aria-labelledby="how-title" className="grid scroll-mt-28 gap-4 pt-8 pb-8">
       <h2 id="how-title" className="text-lg">How it works</h2>
       <ol className="m-0 grid list-none gap-x-3 gap-y-5 p-0 sm:grid-cols-2">
         <Item title="Sign a link" text="No account needed." frame>

@@ -2,11 +2,13 @@ import { useEffect, useState } from 'preact/hooks';
 import { useAccount, type Connector } from 'wagmi';
 import { type AccountKind, AccountChoice } from '../components/AccountChoice';
 import { connectWallet, useWallets } from '../lib/eth';
-import { type CreatorSession, accountId, errorText, openCreator, openPasskeyCreator, openPhraseCreator } from '../lib/zerc20';
+import { type CreatorSession, errorText, openCreator, openPasskeyCreator, openPhraseCreator } from '../lib/zerc20';
+import { SiteFooter } from '../components/SiteFooter';
+import { AccountMenu } from './dashboard/AccountMenu';
 import { Backup } from './dashboard/Backup';
 import { Balances } from './dashboard/Balances';
 import { Messages } from './dashboard/Messages';
-import { Withdraw } from './dashboard/Withdraw';
+import { RecentTips } from './dashboard/RecentTips';
 
 export function Dashboard() {
   const [session, setSession] = useState<CreatorSession | null>(null);
@@ -58,69 +60,81 @@ export function Dashboard() {
     };
   }, [session]);
 
+  const top = (
+    <div className="flex items-center gap-2.5">
+      <a href="/" className="flex items-center gap-2 text-lg font-bold text-fg no-underline">
+        <img src="/donut.svg" alt="donut" width={30} height={30} />
+        Dashboard
+      </a>
+      {session && <AccountMenu session={session} onSignOut={() => setSession(null)} />}
+    </div>
+  );
+
   if (!session) {
     return (
-      <main>
-        <h1>Dashboard</h1>
-        <p className="text-ui text-muted">
-          Use the wallet or passkey you signed your link with to see what you received and to withdraw it. No button yet?{' '}
-          <a href="/">Make one</a>.
-        </p>
-        <AccountChoice value={kind} onChange={setKind} />
-        <div className="flex flex-wrap items-center gap-2">
-          {kind === 'passkey' ? (
-            <>
-              <button onClick={() => connect('passkey')} disabled={!!status}>Open with passkey</button>
-              {phrase === null && (
-                <button className="chip px-3 py-1.5 text-ui" onClick={() => setPhrase('')} disabled={!!status}>
-                  Use recovery phrase
+      <main className="flex min-h-dvh flex-col pb-0">
+        {top}
+        <div className="mx-auto mt-12 grid w-full max-w-md justify-items-center gap-3.5 text-center max-sm:mt-8">
+          <h1 className="text-2xl">Open your dashboard</h1>
+          <p className="text-ui text-muted">Use the wallet or passkey you signed your link with: see your tips, read messages, withdraw.</p>
+          <div className="w-full">
+            <AccountChoice value={kind} onChange={setKind} />
+          </div>
+          <div className="grid w-full gap-2">
+            {kind === 'passkey' ? (
+              <button className="w-full py-2.5 font-semibold" onClick={() => connect('passkey')} disabled={!!status}>Open with passkey</button>
+            ) : wallets.length ? (
+              wallets.map((w) => (
+                <button key={w.uid} className="w-full py-2.5 font-semibold" onClick={() => connect(w)} disabled={!!status}>
+                  {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
                 </button>
-              )}
-            </>
-          ) : wallets.length ? (
-            wallets.map((w) => (
-              <button key={w.uid} onClick={() => connect(w)} disabled={!!status}>
-                {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
-              </button>
-            ))
-          ) : (
-            <p className="text-ui text-warn">No browser wallet found. Install one, or use a passkey.</p>
+              ))
+            ) : (
+              <p className="text-ui text-warn">No browser wallet found. Install one, or use a passkey.</p>
+            )}
+          </div>
+          {kind === 'passkey' && phrase === null && (
+            <button className="bg-transparent p-0 text-ui text-fg underline border-0" onClick={() => setPhrase('')} disabled={!!status}>
+              Use recovery phrase
+            </button>
           )}
-        </div>
-        {kind === 'passkey' && phrase !== null && (
-          <div className="grid gap-2">
-            <label>
-              Recovery phrase
-              <textarea
-                rows={3}
-                autoComplete="off"
-                spellcheck={false}
-                placeholder="24 words, separated by spaces"
-                value={phrase}
-                onInput={(e) => setPhrase(e.currentTarget.value)}
-              />
-            </label>
-            <div>
+          {kind === 'passkey' && phrase !== null && (
+            <div className="grid w-full gap-2 text-left">
+              <label>
+                Recovery phrase
+                <textarea
+                  rows={3}
+                  autoComplete="off"
+                  spellcheck={false}
+                  placeholder="24 words, separated by spaces"
+                  value={phrase}
+                  onInput={(e) => setPhrase(e.currentTarget.value)}
+                />
+              </label>
               <button onClick={() => connect('phrase')} disabled={!!status || !phrase.trim()}>Open with recovery phrase</button>
             </div>
-          </div>
-        )}
-        {status && <p className="text-ui text-muted">{status}</p>}
-        {error && <p className="text-bad">{error}</p>}
+          )}
+          {status && <p className="text-ui text-muted">{status}</p>}
+          {error && <p className="text-bad">{error}</p>}
+          <p className="text-ui text-muted">
+            No button yet? <a href="/" className="text-fg">Make one →</a>
+          </p>
+        </div>
+        <SiteFooter here="dashboard" />
       </main>
     );
   }
 
   return (
-    <main>
-      <div className="flex flex-wrap items-center gap-2">
-        <h1 className="flex-1">Dashboard</h1>
-        <code className="rounded-full border border-line px-2 py-0.5 text-badge" title={session.address}>{accountId(session.address).slice(0, 18)}…</code>
+    <main className="flex min-h-dvh flex-col pb-0">
+      {top}
+      <div className="mt-5 grid gap-3.5">
+        <Backup session={session} />
+        <Balances session={session} />
+        <Messages session={session} syncs={syncs} />
+        <RecentTips wallet={session.wallet} />
       </div>
-      <Balances wallet={session.wallet} />
-      <Messages session={session} syncs={syncs} />
-      <Withdraw session={session} />
-      <Backup session={session} />
+      <SiteFooter here="dashboard" />
     </main>
   );
 }

@@ -50,6 +50,8 @@ const TOKEN_RE = /^\d{1,12}:[A-Za-z0-9]{1,16}$/;
 export const TOKEN_CHARS = /^[A-Za-z0-9_-]+$/;
 /** Above the longest valid profile (60-character name, 280-character bio, 300-character avatar URL, 12 tokens). */
 export const MAX_TOKEN_LENGTH = 2200;
+/** Shorter than any token (its signature alone is 86 characters): a fragment this short is a section's anchor. */
+export const MIN_TOKEN_LENGTH = 86;
 
 /** The problems with `p`, empty when it is fine. */
 export function validateProfile(p: Profile): string[] {

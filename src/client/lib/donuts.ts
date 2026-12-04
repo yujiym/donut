@@ -18,3 +18,9 @@ export function donutCount(symbol: string, amount: string): number | undefined {
   const n = Number(amount) / (price ?? NaN);
   return Number.isInteger(n) && n > 0 ? n : undefined;
 }
+
+/** `🍩×3` for an amount that is a whole number of donuts, else empty: other amounts read better as themselves. */
+export function donutBadge(symbol: string, amount: string): string {
+  const n = donutCount(symbol, amount);
+  return n ? `🍩×${n}` : '';
+}
