@@ -1,5 +1,7 @@
 # 🍩 donut
 
+[![donut: private tips, one link away](public/og.png)](https://donut.0x7.sh)
+
 donut is like Buy Me a Coffee, but supporters pay privately with [zERC20](https://zerc20.io). Share a link or drop the widget on your site.
 
 [<img src="https://donut.0x7.sh/button.svg" alt="Buy me a donut!" height="36">](https://donut.0x7.sh/p#xxxxxxxx)
