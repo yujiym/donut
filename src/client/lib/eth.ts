@@ -1,6 +1,7 @@
 import { type Connector, createConfig, http, injected, useConnectors } from 'wagmi';
 import { walletConnect } from 'wagmi/connectors';
-import { connect, getAccount, getWalletClient } from 'wagmi/actions';
+import { connect, disconnect, getAccount, getWalletClient } from 'wagmi/actions';
+import { CONNECT_TIMEOUT_MS, withTimeout } from './walletHelp';
 import { type Address, type Chain, type PublicClient, type WalletClient, createPublicClient, http as viemHttp } from 'viem';
 import { arbitrum, arbitrumSepolia, base, baseSepolia, bsc, bscTestnet, mainnet, polygon, polygonAmoy, sepolia } from 'viem/chains';
 
@@ -48,12 +49,34 @@ export function useWalletConnect(): Connector | undefined {
   return useConnectors().find((c) => c.type === 'walletConnect');
 }
 
-/** `connector` connected, as a viem client with its account. */
+/**
+ * `connector` connected, as a viem client with its account. A browser wallet that shows no prompt for
+ * `CONNECT_TIMEOUT_MS` ends in `WalletSilent`, so the page can be used again; WalletConnect waits while its QR is up.
+ */
 export async function connectWallet(connector: Connector): Promise<Wc> {
   const current = getAccount(wagmiConfig);
-  if (current.connector?.uid !== connector.uid || current.status !== 'connected') await connect(wagmiConfig, { connector });
+  if (current.connector?.uid !== connector.uid || current.status !== 'connected') {
+    const connecting = connect(wagmiConfig, { connector });
+    await (connector.type === 'walletConnect' ? connecting : withTimeout(connecting, CONNECT_TIMEOUT_MS));
+  }
   const wc = await getWalletClient(wagmiConfig, { connector });
   return wc as Wc;
+}
+
+/** The chains a WalletConnect wallet allowed for this session; `null` for a wallet that can be asked to switch. */
+export async function approvedChains(connector: Connector): Promise<number[] | null> {
+  if (connector.type !== 'walletConnect') return null;
+  const provider = (await connector.getProvider()) as { session?: { namespaces?: Record<string, { accounts?: string[]; chains?: string[] }> } };
+  const ns = provider.session?.namespaces?.eip155;
+  if (!ns) return null;
+  // `eip155:<id>` in `chains`, or `eip155:<id>:<address>` in `accounts`.
+  const ids = [...(ns.chains ?? []), ...(ns.accounts ?? [])].map((c) => Number(c.split(':')[1]));
+  return [...new Set(ids.filter((id) => Number.isInteger(id)))];
+}
+
+/** Ends a WalletConnect session, so the next try opens a new one (and the wallet is asked for its chains again). */
+export async function endSession(connector: Connector) {
+  await disconnect(wagmiConfig, { connector }).catch(() => {});
 }
 
 export async function ensureChain(wc: WalletClient, chainId: bigint) {

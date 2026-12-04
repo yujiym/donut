@@ -16,6 +16,7 @@ export async function installWallet(browser: Browser, role: string) {
   const account = testAccount(role);
   const rpc = createPublicClient({ chain: baseSepolia, transport: http() });
   let chainId: number = baseSepolia.id;
+  let signatures = 0;
 
   async function answer(method: string, params: unknown[]): Promise<unknown> {
     switch (method) {
@@ -31,6 +32,7 @@ export async function installWallet(browser: Browser, role: string) {
       case 'wallet_requestPermissions':
         return null;
       case 'personal_sign':
+        signatures++;
         return account.signMessage({ message: { raw: params[0] as Hex } });
       case 'eth_sendTransaction':
         throw Object.assign(new Error('User rejected the request.'), { code: 4001 });
@@ -78,7 +80,8 @@ export async function installWallet(browser: Browser, role: string) {
     window.addEventListener('eip6963:requestProvider', announce);
     announce();
   });
-  return account;
+  /** `signatures()`: how many messages the page asked this wallet to sign so far. */
+  return Object.assign(account, { signatures: () => signatures });
 }
 
 /** A link signed by `role`'s test key, as the dashboard would make it. */

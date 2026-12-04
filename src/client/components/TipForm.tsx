@@ -6,8 +6,9 @@ import { MAX_FROM, MAX_MESSAGE_BYTES, MAX_TEXT, messageBytes, sealTipMessage } f
 import type { Connector } from 'wagmi';
 import walletConnectIcon from '../icons/wallet-walletconnect.svg';
 import { DONUT_COUNTS, donutAmount, donutCount } from '../lib/donuts';
-import { chainById, connectWallet, useWalletConnect, useWallets } from '../lib/eth';
-import { TipPending, type TipStep, type Token, errorText, payingSymbol, sendTip, tokenKey, tokenLabel, tokensOf, waitForTip, warmTipper } from '../lib/zerc20';
+import { approvedChains, chainById, connectWallet, endSession, useWalletConnect, useWallets } from '../lib/eth';
+import { chainNotApprovedText } from '../lib/walletHelp';
+import { CHAIN_NAMES, TipPending, type TipStep, type Token, errorText, payingSymbol, sendTip, tokenKey, tokenLabel, tokensOf, waitForTip, warmTipper } from '../lib/zerc20';
 
 const STEPS: { key: TipStep; label: string }[] = [
   { key: 'preparing', label: 'Preparing a fresh private address' },
@@ -79,6 +80,12 @@ export function TipForm(props: {
     try {
       const sealed = hasMessage ? sealTipMessage({ text: message.trim(), from: from.trim() }, profile.msgKey) : undefined;
       const wc = await connectWallet(wallet);
+      const approved = await approvedChains(wallet);
+      if (approved && !approved.includes(Number(token.chainId))) {
+        // A new session next time, so a wallet that can add the chain is asked again.
+        await endSession(wallet);
+        throw new Error(chainNotApprovedText(CHAIN_NAMES[String(token.chainId)] ?? chainById(token.chainId).name));
+      }
       const hash = await sendTip({ wc, creator: profile.address, token, amount: value, message: sealed, onStep: setStep });
       setTx({ hash, chainId: token.chainId });
       onEvent?.({ type: 'donut:confirmed' });

@@ -33,6 +33,31 @@ describe('dashboard', () => {
     await app.screenshot('dashboard-account signed out');
   });
 
+  test('dashboard-remember: a reload reopens the account without a signature, until Sign out [same at every size]', async ({ app, browser, screen }) => {
+    const account = await installWallet(browser, 'creator');
+    await app.open('/dashboard');
+    test.skip(await isPhone(browser), 'same at every size');
+    await screen.getByRole('button', 'Connect wallet').tap();
+    await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
+    const signed = account.signatures();
+    expect(signed).toBeGreaterThan(0);
+    await app.screenshot('dashboard-remember connected');
+
+    await browser.reload();
+    await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
+    await expect(screen.getByRole('heading', 'Open your dashboard')).toBeHidden();
+    expect(account.signatures()).toBe(signed);
+    await app.screenshot('dashboard-remember reloaded');
+
+    await screen.getByRole('button', `Account ${account.address}`).tap();
+    await screen.getByRole('button', 'Sign out').tap();
+    await expect(screen.getByRole('heading', 'Open your dashboard')).toBeVisible();
+    await browser.reload();
+    await expect(screen.getByRole('button', 'Connect wallet')).toBeVisible({ timeout: 30_000 });
+    await expect(screen.getByRole('heading', 'Received')).toBeHidden();
+    await app.screenshot('dashboard-remember signed out and reloaded');
+  });
+
   test('dashboard-footer: How it works leads to that section of the top page', async ({ app, browser, screen }) => {
     await app.open('/dashboard');
     await app.screenshot('dashboard-footer before');

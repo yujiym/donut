@@ -12,9 +12,11 @@ import { type Address, type Hex, type WalletClient, bytesToHex, concatHex, erc20
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { type TipMessage, WRAP_CALLDATA_BYTES, deriveMsgKey, openTipMessage } from '../../shared/seal';
 import { api } from './api';
-import { ensureChain, publicClient } from './eth';
+import { chainById, ensureChain, publicClient } from './eth';
+import { chainNotApprovedText, isRequestPending, notEnoughText } from './walletHelp';
 import { authenticatePasskey, passkeyAccount, prfOutput, recoveryPhrase, seedFromPhrase, unlockPasskey } from './passkey';
 import { idbGet, idbSet, persistAt } from './idb';
+import { remember } from './remember';
 
 export { accountId };
 export type { Token };
@@ -62,6 +64,9 @@ export function errorText(e: unknown): string {
   }
   const m = e instanceof Error ? e.message : String(e);
   if (/User rejected|denied/i.test(m)) return 'You declined it in your wallet.';
+  // WalletConnect refuses, before the wallet sees it, a switch to a chain the session lacks (and the add that follows).
+  if (/not approved for this session|request\(\) method: wallet_addEthereumChain/i.test(m)) return chainNotApprovedText('this network');
+  if (isRequestPending(e)) return 'A request from this page is already waiting in your wallet. Open it from the browser toolbar to answer it.';
   return m.split('\n')[0] ?? m;
 }
 
@@ -160,7 +165,16 @@ export async function sendTip(opts: {
   const balance = native
     ? await pc.getBalance({ address: payer })
     : await pc.readContract({ address: token.underlying, abi: erc20Abi, functionName: 'balanceOf', args: [payer] });
-  if (balance < amount) throw new Error(`Your wallet holds ${fmt(balance, token)}: not enough for this tip.`);
+  if (balance < amount) {
+    const chain = chainById(token.chainId);
+    throw new Error(notEnoughText({
+      held: formatUnits(balance, token.decimals),
+      symbol: payingSymbol(token),
+      testnet: !!chain.testnet,
+      underlying: token.underlying,
+      chainName: CHAIN_NAMES[String(token.chainId)] ?? chain.name,
+    }));
+  }
 
   onStep('preparing');
   const tipper = await tipperWallet();
@@ -209,9 +223,22 @@ export interface CreatorSession {
   msgKey: ReturnType<typeof deriveMsgKey>;
 }
 
-export async function openPasskeyCreator(create = false): Promise<CreatorSession> {
+/** How a creator account may be opened: `remember` keeps it for the dashboard's next visit (lib/remember.ts). */
+export interface OpenOptions {
+  remember?: boolean;
+}
+
+export async function openPasskeyCreator(create = false, opts: OpenOptions = {}): Promise<CreatorSession> {
   const networkP = loadNetwork();
-  const { seed, account, credentialId } = await unlockPasskey(networkP, create);
+  const { seed, credentialId } = await unlockPasskey(networkP, create);
+  return passkeySession(networkP, seed, credentialId, opts);
+}
+
+/** A passkey account from its seed: one just unlocked, or one remembered. Spends still ask the passkey again. */
+export async function passkeySession(
+  networkP: Promise<Network>, seed: Uint8Array, credentialId: ArrayBuffer, opts: OpenOptions = {},
+): Promise<CreatorSession> {
+  const account = passkeyAccount(seed);
   // Asks the same passkey again (in the click that needs it) and checks it still opens this account.
   const reunlock = async () => {
     const prf = prfOutput(await authenticatePasskey(credentialId));
@@ -224,7 +251,7 @@ export async function openPasskeyCreator(create = false): Promise<CreatorSession
     }
     return unlocked;
   };
-  // The first unlock has already happened in the click. Later spends authenticate the same passkey again.
+  // The first unlock has already happened (in the click, or it was remembered). Later spends authenticate the same passkey again.
   let initial: Uint8Array | null = seed;
   const wallet = await Wallet.open({
     network: await networkP,
@@ -238,6 +265,7 @@ export async function openPasskeyCreator(create = false): Promise<CreatorSession
     persist: persistAt(`creator:${account.address.toLowerCase()}`),
     take: true,
   });
+  if (opts.remember) await remember({ kind: 'passkey', address: account.address, seed, credentialId });
   return {
     kind: 'passkey', wallet, address: account.address, msgKey: deriveMsgKey(seed),
     signMessage: (message) => account.signMessage({ message }),
@@ -246,8 +274,12 @@ export async function openPasskeyCreator(create = false): Promise<CreatorSession
 }
 
 /** The account a recovery phrase holds, opened without its passkey: the way back when the passkey is lost. */
-export async function openPhraseCreator(phrase: string): Promise<CreatorSession> {
-  const seed = seedFromPhrase(phrase);
+export function openPhraseCreator(phrase: string, opts: OpenOptions = {}): Promise<CreatorSession> {
+  return phraseSession(seedFromPhrase(phrase), opts);
+}
+
+/** A recovery-phrase account from its seed: one just typed in, or one remembered. */
+export async function phraseSession(seed: Uint8Array, opts: OpenOptions = {}): Promise<CreatorSession> {
   const account = passkeyAccount(seed);
   const wallet = await Wallet.open({
     network: await loadNetwork(),
@@ -256,16 +288,24 @@ export async function openPhraseCreator(phrase: string): Promise<CreatorSession>
     persist: persistAt(`creator:${account.address.toLowerCase()}`),
     take: true,
   });
+  if (opts.remember) await remember({ kind: 'phrase', address: account.address, seed });
   return { kind: 'phrase', wallet, address: account.address, msgKey: deriveMsgKey(seed), signMessage: (message) => account.signMessage({ message }) };
 }
 
-export async function openCreator(wc: WalletClient & { account: { address: Address } }): Promise<CreatorSession> {
+/** A browser wallet's account. `seed`, remembered for this address, skips the signature that derives it. */
+export async function openCreator(
+  wc: WalletClient & { account: { address: Address } }, opts: OpenOptions & { seed?: Uint8Array } = {},
+): Promise<CreatorSession> {
   const network = await loadNetwork();
   const address = wc.account.address;
-  const fpKey = `donut:fingerprint:${address.toLowerCase()}`;
-  const expected = (localStorage.getItem(fpKey) as Hex | null) ?? undefined;
-  const { seed, fingerprint } = await seedFromSignature(wc, expected);
-  localStorage.setItem(fpKey, fingerprint);
+  let seed = opts.seed;
+  if (!seed) {
+    const fpKey = `donut:fingerprint:${address.toLowerCase()}`;
+    const expected = (localStorage.getItem(fpKey) as Hex | null) ?? undefined;
+    const derived = await seedFromSignature(wc, expected);
+    localStorage.setItem(fpKey, derived.fingerprint);
+    seed = derived.seed;
+  }
   const wallet = await Wallet.open({
     network,
     walletClient: wc,
@@ -273,6 +313,7 @@ export async function openCreator(wc: WalletClient & { account: { address: Addre
     persist: persistAt(`creator:${address.toLowerCase()}`),
     take: true,
   });
+  if (opts.remember) await remember({ kind: 'browser', address, seed });
   return {
     kind: 'browser', wallet, address, msgKey: deriveMsgKey(seed),
     signMessage: (message) => wc.signMessage({ account: address, message }),

@@ -31,3 +31,4 @@ export const persistAt = (key: string) => ({
   load: () => idbGet<Uint8Array>(key),
   save: (bytes: Uint8Array) => idbSet(key, bytes),
 });
+export const idbDel = (key: string) => run<void>('readwrite', (s) => s.delete(key));
