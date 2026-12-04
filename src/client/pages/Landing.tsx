@@ -159,15 +159,15 @@ export function Landing() {
           <AcceptsFields draft={draft} setDraft={setDraft} tokens={tokens} />
           <NextButton onClick={() => setStep(2)} disabled={!draft.tokens.length} />
         </Step>
-        <Step n={2} title="Your page" icon={<span aria-hidden="true">👤</span>} hint="Who tippers see on your tip page. The name also titles the tip form. All optional." summary={pageSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
+        <Step n={2} title="Customize page" icon={<span aria-hidden="true">👤</span>} hint="Who tippers see on your tip page. The name also titles the tip form. All optional." summary={pageSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
           <PageFields draft={draft} setDraft={setDraft} />
           <NextButton onClick={() => setStep(3)} />
         </Step>
-        <Step n={3} title="Your button" icon={<span aria-hidden="true">🎨</span>} hint="How the button or inline form looks on your site. Not signed: change it any time." summary={lookSummary} open={step === 3} done={step > 3 || !!signed} onOpen={() => setStep(3)}>
+        <Step n={3} title="Customize button" icon={<span aria-hidden="true">🎨</span>} hint="How the button or inline form looks on your site. Not signed: change it any time." summary={lookSummary} open={step === 3} done={step > 3 || !!signed} onOpen={() => setStep(3)}>
           <LookFields look={look} setLook={setLook} />
           <NextButton onClick={() => setStep(4)} />
         </Step>
-        <Step n={4} title={signed && !changed ? 'Your link and code' : 'Sign'} icon={<span aria-hidden="true">✍️</span>} summary={signed && !changed ? 'Signed' : ''} open={step === 4} done={!!signed && !changed} onOpen={() => setStep(4)}>
+        <Step n={4} title={signed && !changed ? 'Your link and code' : 'Finalize'} icon={<span aria-hidden="true">✍️</span>} summary={signed && !changed ? 'Signed' : ''} open={step === 4} done={!!signed && !changed} onOpen={() => setStep(4)}>
           {changed && (
             <div className="grid gap-2">
               {signed && <p className="text-ui text-warn">Sign again to put your changes in the link.</p>}

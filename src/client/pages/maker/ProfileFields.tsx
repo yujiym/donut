@@ -26,7 +26,7 @@ export const draftOf = (p: Profile): Draft => ({
 export const differs = (d: Draft, p: Profile) =>
   JSON.stringify(draftOf(p)) !== JSON.stringify({ ...d, name: d.name.trim(), bio: d.bio.trim(), avatarUrl: d.avatarUrl.trim() });
 
-/** Step 1: what the link takes. Messages ride with any tip, from the page, the button's dialog or the inline form. */
+/** Step 1, Accepts: what the link takes. Messages ride with any tip, from the page, the button's dialog or the inline form. */
 export function AcceptsFields(props: { draft: Draft; setDraft: Dispatch<StateUpdater<Draft>>; tokens: Token[] | null }) {
   const { draft: d, setDraft, tokens } = props;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((x) => ({ ...x, [k]: v }));
@@ -41,7 +41,7 @@ export function AcceptsFields(props: { draft: Draft; setDraft: Dispatch<StateUpd
   );
 }
 
-/** Step 2: who the tipper sees on the tip page (the tip form, in the dialog or inline, shows the name). */
+/** Step 2, Customize page: who the tipper sees on the tip page (the tip form, in the dialog or inline, shows the name). */
 export function PageFields(props: { draft: Draft; setDraft: Dispatch<StateUpdater<Draft>> }) {
   const { draft: d, setDraft } = props;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((x) => ({ ...x, [k]: v }));

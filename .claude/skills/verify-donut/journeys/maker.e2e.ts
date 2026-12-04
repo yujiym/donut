@@ -4,7 +4,7 @@ import { installWallet, isPhone, signedToken } from '../../../../e2e/wallet';
 
 // Feature map: features/maker.md. Signing talks to the zERC20 testnet (registration, storage): allow 90 s.
 describe('maker on /', () => {
-  test('maker-steps: messages sit with Accepts, and Your page previews the tip page header as it is typed', async ({ app, screen }) => {
+  test('maker-steps: messages sit with Accepts, and Customize page previews the tip page header as it is typed', async ({ app, screen }) => {
     await app.open('/');
     await expect(screen.getByRole('heading', 'Accepts')).toBeVisible();
     await expect(screen.getByLabel('Take messages with tips (encrypted to you, on chain)')).toBeChecked();
@@ -19,7 +19,7 @@ describe('maker on /', () => {
     await app.screenshot('maker-steps your page');
     await screen.getByRole('button', 'Next').tap();
     await expect(screen.getByText('How the button or inline form looks on your site', { exact: false })).toBeVisible();
-    await expect(screen.getByRole('button', 'Edit Your page')).toBeVisible();
+    await expect(screen.getByRole('button', 'Edit Customize page')).toBeVisible();
     await app.screenshot('maker-steps your button');
   });
 
@@ -27,10 +27,10 @@ describe('maker on /', () => {
     const account = await installWallet(browser, 'creator');
     await app.open('/');
     test.skip(await isPhone(browser), 'same at every size');
-    await screen.getByRole('button', 'Next').tap(); // to Your page
+    await screen.getByRole('button', 'Next').tap(); // to Customize page
     await screen.getByLabel('Name').fill('Verify creator');
-    await screen.getByRole('button', 'Next').tap(); // to Your button
-    await screen.getByRole('button', 'Next').tap(); // to Sign
+    await screen.getByRole('button', 'Next').tap(); // to Customize button
+    await screen.getByRole('button', 'Next').tap(); // to Finalize
     await app.screenshot('maker-create before signing');
     await screen.getByRole('button', 'Sign with your wallet').tap();
     await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible({ timeout: 90_000 });
@@ -43,7 +43,7 @@ describe('maker on /', () => {
     await app.open(`/#${token}`);
     await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible();
     await expect(screen.getByRole('button', 'Sign with your wallet')).toBeHidden();
-    await screen.getByRole('button', 'Edit Your page').tap();
+    await screen.getByRole('button', 'Edit Customize page').tap();
     await expect(screen.getByLabel('Name')).toHaveValue('Verify creator');
     await app.screenshot('maker-reopen prefilled from link');
 

@@ -8,10 +8,10 @@ test('a creator makes their button on the top page, signs, and gets the code and
   const account = await installWallet(browser, 'creator');
   await app.open('/');
   test.skip(await isPhone(browser), 'same at every size');
-  await screen.getByRole('button', 'Next').tap(); // to Your page
+  await screen.getByRole('button', 'Next').tap(); // to Customize page
   await screen.getByLabel('Name').fill('E2E creator');
-  await screen.getByRole('button', 'Next').tap(); // to Your button
-  await screen.getByRole('button', 'Next').tap(); // to signing
+  await screen.getByRole('button', 'Next').tap(); // to Customize button
+  await screen.getByRole('button', 'Next').tap(); // to Finalize
   await screen.getByRole('button', 'Sign with your wallet').tap();
   await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible({ timeout: 90_000 });
   await expect(screen.getByText('<donut-button profile=', { exact: false })).toBeVisible();
@@ -21,7 +21,7 @@ test('a creator makes their button on the top page, signs, and gets the code and
   await app.open(`/#${token}`);
   await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible();
   await expect(screen.getByRole('button', 'Sign with your wallet')).toBeHidden();
-  await screen.getByRole('button', 'Edit Your page').tap();
+  await screen.getByRole('button', 'Edit Customize page').tap();
   await expect(screen.getByLabel('Name')).toHaveValue('E2E creator');
 
   await app.open(`/p#${token}`);

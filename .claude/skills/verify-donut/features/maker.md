@@ -4,9 +4,9 @@ On the top page a creator picks accepted tokens and whether to take messages, op
 
 ## Sub-features
 
-- `maker-steps` walks the four steps: "Take messages…" sits in Accepts (checked by default), "Your page" previews the tip page header (name, bio) as it is typed, and "Your button" follows with `Edit Your page` folded above. Runs on desktop and phone.
+- `maker-steps` walks the four steps: "Take messages…" sits in Accepts (checked by default), "Customize page" previews the tip page header (name, bio) as it is typed, and "Customize button" follows with `Edit Customize page` folded above. Runs on desktop and phone.
 - `maker-create` makes a named button and signs it, so the code and link appear.
-- `maker-reopen` reopens `/#<token>`, which shows the signed state with nothing to sign, and `Edit Your page` shows the saved name.
+- `maker-reopen` reopens `/#<token>`, which shows the signed state with nothing to sign, and `Edit Customize page` shows the saved name.
 - `maker-link` opens the made link `/p#<token>`, which shows the name and "✓ Signed by 0x1234…abcd".
 - `maker-legacy-url` opens the old builder URL `/widget#<token>`, which redirects to `/#<token>` and shows `Your link and code`.
 - `maker-resign` (not in the journey yet) changes a field after signing, which shows "Sign again to put your changes in the link."
@@ -15,7 +15,7 @@ On the top page a creator picks accepted tokens and whether to take messages, op
 
 ## How to get to it (user POV)
 
-- Open `/`. Step 1 is "Accepts" (tokens, messages), step 2 "Your page" (name, bio, avatar, with a header preview), step 3 "Your button" (the look), step 4 "Sign" (or "Your link and code" once signed). Step 4 has two account cards, `Browser wallet` and `Passkey`.
+- Open `/`. Step 1 is "Accepts" (tokens, messages), step 2 "Customize page" (name, bio, avatar, with a header preview), step 3 "Customize button" (the look), step 4 "Finalize" (or "Your link and code" once signed). Step 4 has two account cards, `Browser wallet` and `Passkey`.
 - Open `/#<token>` from a bookmark to edit an existing link.
 - Open `/widget#<token>`, the old builder URL, which redirects to `/#<token>`.
 - Choose "Make one →" on the signed-out `/dashboard`, "Make a button" in its account menu, or the "Made with 🍩" footer link on a tip page.
@@ -26,10 +26,10 @@ Preconditions:
 
 - Baseline preconditions from the README, including network access. Signing runs `seedFromSignature`, zERC20 registration on first use, and the profile signature against testnet.
 
-- **Name it.** Choose `Next` to step 2, "Your page", and fill `Name` with `Verify creator`. Run `$S run maker -- --target desktop` (test `maker-create`). The field holds the value.
+- **Name it.** Choose `Next` to step 2, "Customize page", and fill `Name` with `Verify creator`. Run `$S run maker -- --target desktop` (test `maker-create`). The field holds the value.
 - **Step through.** Choose `Next` twice more. The "Sign with your wallet" button shows. Screenshot `maker-create before signing`.
 - **Sign.** Choose `Sign with your wallet`. Within 90 s the heading `Your link and code` appears with a `<donut-button profile=…` snippet. Screenshot `maker-create signed, code shown`.
-- **Reopen.** The journey reads `location.hash`, checks it is one base64url string with no `.`, and opens `/#<token>` fresh. `Your link and code` shows, `Sign with your wallet` is hidden, and after `Edit Your page` the `Name` field reads `Verify creator`. Screenshot `maker-reopen prefilled from link`.
+- **Reopen.** The journey reads `location.hash`, checks it is one base64url string with no `.`, and opens `/#<token>` fresh. `Your link and code` shows, `Sign with your wallet` is hidden, and after `Edit Customize page` the `Name` field reads `Verify creator`. Screenshot `maker-reopen prefilled from link`.
 - **Link works.** Open `/p#<token>`. `Verify creator` and `Signed by 0x…` (the creator test address, shortened) show. Screenshot `maker-link tip page of the new link`.
 - **Old URL.** Open `/widget#<token>` (`--grep maker-legacy-url`). The address becomes `/#<token>` and `Your link and code` shows. Screenshot `maker-legacy-url redirected to the maker`.
 
