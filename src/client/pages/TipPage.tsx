@@ -1,3 +1,4 @@
+import { SealCheck } from '../components/SealCheck';
 import { useState } from 'preact/hooks';
 import { Loading } from '../components/Loading';
 import { TipForm } from '../components/TipForm';
@@ -18,7 +19,7 @@ export function TipPage() {
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-2xl">{profile.name || 'Anonymous creator'}</h1>
           <p className="text-ui text-muted" title={`signed by ${profile.address}\nzERC20 ID ${accountId(profile.address)}`}>
-            <span className="text-good">✓</span> Signed by {profile.address.slice(0, 6)}…{profile.address.slice(-4)}
+            <SealCheck className="text-good" /> Signed by {profile.address.slice(0, 6)}…{profile.address.slice(-4)}
           </p>
         </div>
         <ShareButton title={document.title} />

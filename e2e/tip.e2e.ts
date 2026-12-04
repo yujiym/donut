@@ -16,14 +16,14 @@ test('without a browser wallet, the tip button goes through WalletConnect', asyn
   await app.open(`/p#${await signedToken('creator')}`);
   await expect(screen.getByRole('heading', 'E2E creator')).toBeVisible();
   await expect(screen.getByRole('button', 'Tip 2 USDC')).toBeEnabled();
-  await expect(screen.getByRole('button', 'use WalletConnect')).toBeHidden();
+  await expect(screen.getByRole('button', 'WalletConnect')).toBeHidden();
 });
 
 test('an announced wallet tips through wagmi up to the balance check', async ({ app, browser, screen }) => {
   await installWallet(browser, 'tipper');
   await app.open(`/p#${await signedToken('creator')}`);
   test.skip(await isPhone(browser), 'same at every size');
-  await expect(screen.getByRole('button', 'use WalletConnect')).toBeVisible();
+  await expect(screen.getByRole('button', 'WalletConnect')).toBeVisible();
   await screen.getByRole('button', '5 donuts, 10 USDC').tap();
   const tip = screen.getByRole('button', 'Tip 10 USDC');
   await expect(tip).toBeEnabled();

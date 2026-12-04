@@ -1,3 +1,4 @@
+import { SealCheck } from '../../components/SealCheck';
 import type { ComponentChildren } from 'preact';
 import { TOKEN_ICONS } from '../../lib/icons';
 
@@ -12,27 +13,32 @@ export function HowItWorks() {
             donut.0x7.sh/p#<span className="opacity-60">AQNrlmamqWcL…</span>
           </BrowserBar>
           {/* Your page, opened from the link: the header of /p. */}
-          <div className="flex flex-1 items-center gap-2 px-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-bg">
-              <img src="/donut.svg" alt="" className="w-[62%]" />
-            </span>
-            <span className="grid min-w-0 leading-tight">
-              <span className="truncate text-ui font-semibold">Your name</span>
-              <span className="truncate text-[10px] text-muted">
-                <span className="text-good">✓</span> Signed by you
+          <div className="flex flex-1 flex-col gap-2 p-3">
+            <div className="flex items-center gap-2">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-bg">
+                <img src="/donut.svg" alt="" className="w-[62%]" />
               </span>
-            </span>
+              <span className="grid min-w-0 leading-tight">
+                <span className="truncate text-ui font-semibold">Alice</span>
+                <span className="truncate text-[10px] text-muted">
+                  <SealCheck className="text-good" /> Signed by you
+                </span>
+              </span>
+            </div>
+            {/* The tip form below the header, as placeholder lines. */}
+            <span className="mt-1 h-1 w-[53%] rounded-full bg-line/40" />
+            <span className="h-1 w-2/5 rounded-full bg-line/40" />
           </div>
         </Item>
         {/* A blog post with the button in its corner. */}
         <Item title="On your site" text="Anyone tips, from any wallet." frame>
           <BrowserBar>yourblog.com</BrowserBar>
-          <div className="flex flex-1 flex-col gap-1 p-3">
+          <div className="flex flex-1 flex-col gap-2 p-3">
             {/* The post's text, as placeholder lines. */}
             <span className="h-1.5 w-2/5 rounded-full bg-line/70" />
             <span className="h-1 w-[53%] rounded-full bg-line/40" />
             <span className="h-1 w-2/5 rounded-full bg-line/40" />
-            <span className="mt-auto inline-flex self-end items-center gap-1 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-fg">
+            <span className="mt-auto inline-flex self-end items-center gap-1 whitespace-nowrap rounded-full bg-primary px-3 py-1 text-xs font-semibold text-primary-fg">
               🍩 Buy me a donut!
             </span>
           </div>
@@ -82,7 +88,7 @@ function Item({ title, text, frame, children }: { title: string; text: string; f
       </h3>
       <div
         aria-hidden="true"
-        className={`h-24 min-w-0 overflow-hidden rounded-card border border-line bg-card ${frame ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-1.5 px-3'}`}
+        className={`min-w-0 overflow-hidden rounded-card border border-line bg-card ${frame ? 'flex h-28 flex-col' : 'h-24 grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-1.5 px-3'}`}
       >
         {children}
       </div>

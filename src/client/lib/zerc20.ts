@@ -113,6 +113,32 @@ export async function tokensOf(keys: string[]): Promise<Token[]> {
 }
 
 /** Pays `amount` (decimal text) of `token` to `creator` privately: into a fresh burn address of theirs. */
+/** The wrap was sent, but its receipt did not come (the wait timed out, or the RPC failed): the tip may still land, so
+ * sending again could pay twice, into another fresh burn address. `waitForTip` asks about the same transaction. */
+export class TipPending extends Error {
+  constructor(
+    readonly hash: Hex,
+    readonly chainId: Token['chainId'],
+  ) {
+    super('Your tip was sent and is still confirming.');
+    this.name = 'TipPending';
+  }
+}
+
+/** The outcome of a pending tip's own transaction: its hash once mined, or the same `TipPending` while it is not known. */
+export async function waitForTip(pending: TipPending): Promise<Hex> {
+  const network = await loadNetwork();
+  const chainCfg = network.chains.find((c) => c.chainId === pending.chainId);
+  if (!chainCfg) throw pending;
+  const receipt = await publicClient(pending.chainId, chainCfg.rpcUrls)
+    .waitForTransactionReceipt({ hash: pending.hash, timeout: 30_000 })
+    .catch(() => {
+      throw pending;
+    });
+  if (receipt.status !== 'success') throw new Error(`Transaction ${pending.hash} reverted`);
+  return pending.hash;
+}
+
 export async function sendTip(opts: {
   wc: WalletClient & { account: { address: Address } };
   creator: Address;
@@ -156,10 +182,13 @@ export async function sendTip(opts: {
       isWrap && opts.message && (tx.data.length - 2) / 2 === WRAP_CALLDATA_BYTES
         ? concatHex([tx.data, bytesToHex(opts.message)])
         : tx.data;
-    last = await wc.sendTransaction({ account: payer, chain, to: tx.to, data, value: tx.value });
+    const hash = await wc.sendTransaction({ account: payer, chain, to: tx.to, data, value: tx.value });
+    last = hash;
     onStep('confirming');
-    const receipt = await pc.waitForTransactionReceipt({ hash: last });
-    if (receipt.status !== 'success') throw new Error(`Transaction ${last} reverted`);
+    // Once the wrap is out, a failed wait does not mean a failed tip: it can still be mined (formal/tipSend.qnt).
+    const wait = pc.waitForTransactionReceipt({ hash });
+    const receipt = isWrap ? await wait.catch(() => { throw new TipPending(hash, token.chainId); }) : await wait;
+    if (receipt.status !== 'success') throw new Error(`Transaction ${hash} reverted`);
   }
   onStep('done');
   return last;

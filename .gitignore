@@ -10,3 +10,4 @@ dist/
 *.log
 .e2e/*
 !.e2e/cache/
+_apalache-out/
