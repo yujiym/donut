@@ -30,6 +30,7 @@ pnpm dev                     # cf dev → http://localhost:5173 (zERC20 testnet)
 node scripts/smoke-api.ts    # server check against the dev server (also prints a signed test token)
 pnpm test && pnpm typecheck  # typecheck runs `cf workers types` first
 pnpm e2e                     # browser tests (desktop and phone); starts or reuses `pnpm dev`
+pnpm verify:tip-send         # model-checks the tip send flow (formal/tipSend.qnt): no double payment
 pnpm build && pnpm build:mainnet
 ```
 
