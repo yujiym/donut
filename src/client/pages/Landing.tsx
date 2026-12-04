@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Connector } from 'wagmi';
 import { type Profile, encodePayload, makeToken, profileMessage, readToken, validateProfile } from '../../shared/profile';
-import { DEMO_PROFILE } from '../demo';
+import { DEMO_PROFILE, EXAMPLE_NAME, EXAMPLE_ORIGIN, EXAMPLE_TOKEN } from '../demo';
 import { connectWallet, useWallets } from '../lib/eth';
 import { tokenFromHash } from '../lib/useProfile';
 import { CHAIN_NAMES, type Token, acceptedTokens, errorText, openCreator, tokenKey } from '../lib/zerc20';
@@ -9,11 +9,14 @@ import { HowItWorks } from './landing/HowItWorks';
 import { DEFAULT_LOOK, type Look } from './maker/look';
 import { LookFields } from './maker/LookFields';
 import { Preview } from './maker/Preview';
-import { type Draft, EMPTY_DRAFT, ProfileFields, amountsOf, differs, draftOf } from './maker/ProfileFields';
+import { type Draft, EMPTY_DRAFT, ProfileFields, differs, draftOf } from './maker/ProfileFields';
 import { Result } from './maker/Result';
 import { Step } from './maker/Step';
 
 /** One chain of each asset, in the network's order: a first visit's choice. */
+/** The example's button can only take tips on its own site; elsewhere the testnet sample stands in. */
+const exampleHere = !!EXAMPLE_TOKEN && typeof location !== 'undefined' && location.origin === EXAMPLE_ORIGIN;
+
 const firstOfEach = (tokens: Token[]) => [...new Map(tokens.map((t) => [t.symbol, tokenKey(t)] as const).reverse()).values()].reverse();
 
 /** The whole setup on one page: type a name, style the button, sign, paste. `/#<token>` opens a link made before, so
@@ -76,7 +79,6 @@ export function Landing() {
         bio: draft.bio.trim(),
         avatarUrl: draft.avatarUrl.trim(),
         tokens: draft.tokens,
-        amounts: amountsOf(draft),
         msgKey: draft.messages ? session.msgKey.publicKey : '',
       };
       const errors = validateProfile(profile);
@@ -116,23 +118,29 @@ export function Landing() {
       </div>
       {/* Stays in view while the steps below scroll, so every change shows on the button at once. */}
       <div className="sticky top-0 z-10 -mx-4 grid justify-items-center gap-1.5 bg-bg/95 px-4 py-3">
-        <Preview look={look} token={signed?.token ?? DEMO_PROFILE} />
-        <p className="text-badge text-muted">{signed ? 'Your button. Try it.' : 'Try it: a sample on testnet.'}</p>
+        <Preview look={look} token={signed?.token ?? (exampleHere ? EXAMPLE_TOKEN : DEMO_PROFILE)} />
+        <p className="text-badge text-muted">
+          {signed ? 'Your button. Try it.' : exampleHere ? `Try it: ${EXAMPLE_NAME}'s button.` : 'Try it: a sample on testnet.'}
+          {!signed && EXAMPLE_TOKEN && (
+            <>
+              {' '}
+              <a href={`${EXAMPLE_ORIGIN}/p#${EXAMPLE_TOKEN}`} target={exampleHere ? undefined : '_blank'} rel="noreferrer" className="text-fg">
+                See {EXAMPLE_NAME}'s page{exampleHere ? '' : ' ↗'}
+              </a>
+            </>
+          )}
+        </p>
       </div>
 
       <section aria-labelledby="maker-title" className="pt-4">
         <h2 id="maker-title" className="pb-3 text-lg">{signed ? 'Your tip button' : 'Make your tip button'}</h2>
-        <Step n={1} title="Accepts" icon={<span aria-hidden="true">👛</span>} summary={acceptsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
+        <Step n={1} title="Accepts" icon={<span aria-hidden="true">🏛️</span>} summary={acceptsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
           <ProfileFields draft={draft} setDraft={setDraft} tokens={tokens} moreOpen={!!(signed && (signed.profile.name || signed.profile.bio || signed.profile.avatarUrl))} />
-          <div>
-            <button onClick={() => setStep(2)} disabled={!draft.tokens.length}>Next</button>
-          </div>
+          <NextButton onClick={() => setStep(2)} disabled={!draft.tokens.length} />
         </Step>
         <Step n={2} title="Look" icon={<span aria-hidden="true">🎨</span>} summary={lookSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
-          <LookFields look={look} setLook={setLook} amountsPlaceholder={amountsOf(draft).join(',')} />
-          <div>
-            <button onClick={() => setStep(3)}>Next</button>
-          </div>
+          <LookFields look={look} setLook={setLook} />
+          <NextButton onClick={() => setStep(3)} />
         </Step>
         <Step n={3} title={signed && !changed ? 'Your button' : 'Sign'} icon={<span aria-hidden="true">✍️</span>} summary={signed && !changed ? 'Signed' : ''} open={step === 3} done={!!signed && !changed} onOpen={() => setStep(3)}>
           {changed && (
@@ -170,5 +178,18 @@ export function Landing() {
         </span>
       </footer>
     </main>
+  );
+}
+
+/** To the next step: small, at the step's right edge. */
+function NextButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+  return (
+    <button onClick={onClick} disabled={disabled} className="inline-flex items-center gap-1 justify-self-end px-3 py-1 text-ui">
+      Next
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 12h14" />
+        <path d="m13 6 6 6-6 6" />
+      </svg>
+    </button>
   );
 }

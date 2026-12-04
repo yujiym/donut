@@ -7,30 +7,41 @@ export function HowItWorks() {
     <section aria-labelledby="how-title" className="grid gap-4 pt-8 pb-8">
       <h2 id="how-title" className="text-lg">How it works</h2>
       <ol className="m-0 grid list-none gap-x-3 gap-y-5 p-0 sm:grid-cols-2">
-        <Item title="Sign a link" text="No account needed.">
-          <div className="flex w-full items-center gap-1.5 rounded-full border border-line bg-bg px-2.5 py-1 text-badge">
-            <span className="text-muted">🔒</span>
-            <span className="min-w-0 truncate">
-              donut.0x7.sh/p#<span className="text-muted">eyJ2IjoxLCJh…</span>
+        <Item title="Sign a link" text="No account needed." frame>
+          <BrowserBar>
+            donut.0x7.sh/p#<span className="opacity-60">AQNrlmamqWcL…</span>
+          </BrowserBar>
+          {/* Your page, opened from the link: the header of /p. */}
+          <div className="flex flex-1 items-center gap-2 px-3">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-bg">
+              <img src="/donut.svg" alt="" className="w-[62%]" />
+            </span>
+            <span className="grid min-w-0 leading-tight">
+              <span className="truncate text-ui font-semibold">Your name</span>
+              <span className="truncate text-[10px] text-muted">
+                <span className="text-good">✓</span> Signed by you
+              </span>
             </span>
           </div>
-          <span className="text-badge text-muted">✍️ signed by you</span>
         </Item>
-        <Item title="Anyone tips" text="From any wallet.">
-          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3 py-1.5 text-badge font-semibold text-primary-fg">
-            🍩 Buy me a donut!
-          </span>
-          <span className="flex gap-1 text-badge">
-            <span className="rounded-full bg-primary px-2 py-0.5 text-primary-fg">1 🍩</span>
-            <span className="rounded-full border border-line px-2 py-0.5">3 🍩</span>
-            <span className="rounded-full border border-line px-2 py-0.5">5 🍩</span>
-          </span>
+        {/* A blog post with the button in its corner. */}
+        <Item title="On your site" text="Anyone tips, from any wallet." frame>
+          <BrowserBar>yourblog.com</BrowserBar>
+          <div className="flex flex-1 flex-col gap-1 p-3">
+            {/* The post's text, as placeholder lines. */}
+            <span className="h-1.5 w-2/5 rounded-full bg-line/70" />
+            <span className="h-1 w-[53%] rounded-full bg-line/40" />
+            <span className="h-1 w-2/5 rounded-full bg-line/40" />
+            <span className="mt-auto inline-flex self-end items-center gap-1 whitespace-nowrap rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-fg">
+              🍩 Buy me a donut!
+            </span>
+          </div>
         </Item>
         <Item title="You stay hidden" text="A fresh address every tip.">
           <div className="grid w-full gap-1 text-badge">
             <Row k="From" v="0x3f2…a19" />
             <Row k="To" v={<span className="rounded bg-bg px-1">🕶️ fresh address</span>} />
-            <Row k="Amount" v="5 USDC" />
+            <Row k="Amount" v="4 USDC" />
           </div>
         </Item>
         <Item title="Withdraw" text="We never hold funds.">
@@ -48,13 +59,31 @@ export function HowItWorks() {
   );
 }
 
-function Item({ title, text, children }: { title: string; text: string; children: ComponentChildren }) {
+/** A browser's tab bar across the top of a `frame` card, holding its address. */
+function BrowserBar({ children }: { children: ComponentChildren }) {
+  return (
+    <div className="flex items-center gap-2 border-b border-line px-3 py-1.5">
+      <span className="flex gap-1">
+        <span className="size-2 rounded-full bg-line" />
+        <span className="size-2 rounded-full bg-line" />
+        <span className="size-2 rounded-full bg-line" />
+      </span>
+      <span className="min-w-0 flex-1 truncate rounded-full bg-bg px-2 py-0.5 text-[10px] leading-tight text-muted">{children}</span>
+    </div>
+  );
+}
+
+/** `frame`: the card is a browser window: a BrowserBar on top, the page below, edge to edge instead of centred. */
+function Item({ title, text, frame, children }: { title: string; text: string; frame?: boolean; children: ComponentChildren }) {
   return (
     <li className="grid min-w-0 content-start gap-2">
       <h3 className="text-ui font-semibold">
         {title} <span className="font-normal text-muted">— {text}</span>
       </h3>
-      <div aria-hidden="true" className="grid h-24 min-w-0 grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-1.5 overflow-hidden rounded-card border border-line bg-card px-3">
+      <div
+        aria-hidden="true"
+        className={`h-24 min-w-0 overflow-hidden rounded-card border border-line bg-card ${frame ? 'flex flex-col' : 'grid grid-cols-[minmax(0,1fr)] content-center justify-items-center gap-1.5 px-3'}`}
+      >
         {children}
       </div>
     </li>

@@ -90,7 +90,6 @@ export async function signedToken(role: string, msgKey = ''): Promise<string> {
     bio: '',
     avatarUrl: '',
     tokens: ['84532:zUSDC'],
-    amounts: ['1', '5'],
     msgKey,
   });
   return makeToken(payload, await account.signMessage({ message: profileMessage(payload) }));

@@ -26,8 +26,8 @@
 
 @layer base {
   :root {
-    --bg: #fae8ff; --fg: #1c1917; --muted: #78716c; --card: #fff; --border: #a8a29e;
-    --primary: #000; --primary-fg: #fff; --good: #15803d; --bad: #b91c1c; --warn: #a16207;
+    --bg: var(--color-fuchsia-50); --fg: #1c1917; --muted: #78716c; --card: #fff; --border: #a8a29e;
+    --primary: #000; --primary-fg: #fff; --good: #15803d; --bad: #b91c1c; --warn: #c2410c;
     --radius: 14px; --radius-sm: 10px;
     font-family: 'Figtree Variable', 'Hiragino Sans', sans-serif;
     /* The sample and preview buttons (w.js) take the page's font too. */

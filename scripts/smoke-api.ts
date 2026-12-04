@@ -29,7 +29,7 @@ for (const path of ['/p', '/embed', '/widget', '/dashboard']) {
 const acct = privateKeyToAccount(generatePrivateKey());
 const profile: Profile = {
   address: acct.address, name: 'Smoke ゆうじ', bio: 'stateless test', avatarUrl: '',
-  tokens: ['84532:zUSDC', '80002:zJPYC'], amounts: ['1', '5'], msgKey: deriveMsgKey(new Uint8Array(32).fill(1)).publicKey,
+  tokens: ['84532:zUSDC', '80002:zJPYC'], msgKey: deriveMsgKey(new Uint8Array(32).fill(1)).publicKey,
 };
 const payload = encodePayload(profile);
 console.log(`TOKEN=${makeToken(payload, await acct.signMessage({ message: profileMessage(payload) }))}`);

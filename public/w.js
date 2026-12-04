@@ -23,7 +23,7 @@
   var script = document.currentScript || document.querySelector('script[src$="/w.js"]');
   if (!script || !window.customElements) return;
   var ORIGIN = new URL(script.src, location.href).origin;
-  var TOKEN_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+  var TOKEN_RE = /^[A-Za-z0-9_-]+$/;
 
   var ICONS = {
     heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
@@ -43,7 +43,7 @@
 
   var isColor = function (v) { return !!v && v.length <= 64 && !/url\(|var\(|[;{}]/i.test(v) && CSS.supports('color', v); };
   var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
-  var tokenOf = function (el) { var t = (el.getAttribute('profile') || '').trim().replace(/^.*#/, ''); return t.length <= 2000 && TOKEN_RE.test(t) ? t : null; };
+  var tokenOf = function (el) { var t = (el.getAttribute('profile') || '').trim().replace(/^.*#/, ''); return t.length <= 2200 && TOKEN_RE.test(t) ? t : null; };
 
   /** Black or white, whichever reads on `color`. */
   function contrastOn(color, probe) {
@@ -68,11 +68,10 @@
   function embedUrl(el, profileToken, extra) {
     var q = new URLSearchParams();
     var color = el.getAttribute('color'), text = el.getAttribute('text-color');
-    var radius = el.getAttribute('radius'), amounts = el.getAttribute('amounts'), token = el.getAttribute('token');
+    var radius = el.getAttribute('radius'), token = el.getAttribute('token');
     if (isColor(color)) q.set('accent', color);
     if (isColor(text)) q.set('accentText', text);
     if (radius !== null && /^\d{1,2}$/.test(radius)) q.set('radius', radius);
-    if (amounts) q.set('amounts', amounts);
     if (token) q.set('token', token);
     for (var k in extra || {}) q.set(k, extra[k]);
     var s = q.toString();
@@ -236,7 +235,7 @@
 
   class TipWidget extends HTMLElement {
     static get observedAttributes() {
-      return ['profile', 'color', 'text-color', 'radius', 'amounts', 'token', 'width', 'hide-title'];
+      return ['profile', 'color', 'text-color', 'radius', 'token', 'width', 'hide-title'];
     }
     constructor() {
       super();
@@ -268,7 +267,7 @@
     var el = document.createElement(d.mode === 'button' ? 'donut-button' : 'donut-widget');
     el.setAttribute('profile', d.profile);
     if (d.mode === 'button' && !('floating' in d)) el.setAttribute('floating', '');
-    ['label', 'icon', 'color', 'textColor', 'size', 'radius', 'variant', 'floating', 'amounts', 'token', 'width', 'open'].forEach(function (k) {
+    ['label', 'icon', 'color', 'textColor', 'size', 'radius', 'variant', 'floating', 'token', 'width', 'open'].forEach(function (k) {
       if (d[k] !== undefined) el.setAttribute(k.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }), d[k]);
     });
     // Old pages listened on window: the element's "donut" event bubbles up to it.

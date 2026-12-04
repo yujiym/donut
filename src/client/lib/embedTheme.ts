@@ -1,7 +1,6 @@
 /** Styling the widget's page takes from its URL (`w.js` passes the element's attributes). Each value is checked, so a
  * page embedding the widget can restyle it but not inject CSS. */
 export interface EmbedOptions {
-  amounts?: string[];
   token?: string;
 }
 
@@ -18,7 +17,6 @@ export function applyEmbedTheme(params: URLSearchParams): EmbedOptions {
     root.style.setProperty('--radius', `${radius}px`);
     root.style.setProperty('--radius-sm', `${Math.min(radius, 999)}px`);
   }
-  const amounts = params.get('amounts')?.split(',').map((a) => a.trim()).filter((a) => /^\d{1,10}(\.\d{1,6})?$/.test(a) && Number(a) > 0);
   const token = params.get('token') ?? undefined;
-  return { amounts: amounts?.length ? amounts.slice(0, 6) : undefined, token: token && /^\d{1,12}:[A-Za-z0-9]{1,16}$/.test(token) ? token : undefined };
+  return { token: token && /^\d{1,12}:[A-Za-z0-9]{1,16}$/.test(token) ? token : undefined };
 }

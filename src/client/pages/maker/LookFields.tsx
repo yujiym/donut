@@ -10,7 +10,7 @@ const PRESETS = [
 ];
 
 /** The look's controls. */
-export function LookFields({ look: o, setLook: setO, amountsPlaceholder }: { look: Look; setLook: Dispatch<StateUpdater<Look>>; amountsPlaceholder: string }) {
+export function LookFields({ look: o, setLook: setO }: { look: Look; setLook: Dispatch<StateUpdater<Look>> }) {
   const set = <K extends keyof Look>(k: K, v: Look[K]) => setO((x) => ({ ...x, [k]: v }));
   const isButton = o.kind === 'donut-button';
   return (
@@ -96,7 +96,6 @@ export function LookFields({ look: o, setLook: setO, amountsPlaceholder }: { loo
             </select>
           </label>
         )}
-        <label>Amounts (override)<input value={o.amounts} onInput={(e) => set('amounts', e.currentTarget.value.replace(/\s/g, ''))} placeholder={amountsPlaceholder} /></label>
       </div>
     </div>
   );

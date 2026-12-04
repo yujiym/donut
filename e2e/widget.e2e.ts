@@ -16,7 +16,10 @@ test('the button opens the payment dialog in an iframe and Esc closes it', async
   await screen.getByRole('button', 'Send a donut').tap();
   const dialog = screen.getByRole('dialog');
   await expect(dialog).toBeVisible();
-  await expect(browser.frameLocator('iframe[part="frame"]').getByRole('button', '1 USDC')).toBeVisible();
+  const frame = browser.frameLocator('iframe[part="frame"]');
+  await expect(frame.getByRole('button', '1 donut, 2 USDC')).toBeVisible();
+  // No browser wallet here: the embed hands off to the tip page, where WalletConnect has the whole window.
+  await expect(frame.getByRole('link', 'Open to tip with your wallet')).toBeVisible();
   if (await isPhone(browser)) {
     const box = (await dialog.boundingBox())!;
     const height = await browser.evaluate(() => window.innerHeight);

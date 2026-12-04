@@ -196,21 +196,22 @@ Verification with `burnAddressOf` was tested on testnet. We confirmed that the s
 
 ## token (`src/shared/profile.ts`)
 
-- The link is `/p#<token>`. `token = base64url(JSON) "." base64url(signature 65 bytes)`, about 400 characters for a profile alone.
-- The creator's EOA signs `donut: my page\n<payload>` with `personal_sign`. The page and the Worker recover the signer and reject any token whose address does not match. This prevents tampering in transit that swaps the message key or accepted tokens.
+- The link is `/p#<token>`. `token = base64url(payload ‖ 64-byte compact signature)` (EIP-2098), packed as bytes so links stay short: about 120 characters with no name, 230 with a name, an English bio, messages and four tokens. Japanese text costs 4 characters a character, so a long Japanese bio still makes a long link.
+- payload: version (1 byte), flags (name, bio, avatar, message key), address (20), token count, then per token a LEB128 chainId and a 1-byte symbol code (`1` zUSDC, `2` zJPYC, `3` zETH, `4` zBNB, `5` zPOL, append only; `0` spells the symbol out), the message key (32, if flagged), and name, bio and avatar URL without `https://` (LEB128 length + UTF-8, if flagged). An unknown code or version reads as "from a newer version"; trailing or missing bytes as malformed.
+- The creator's EOA signs `donut: my page\n<base64url(payload)>` with `personal_sign`. The page and the Worker recover the signer and reject any token whose address does not match. This prevents tampering in transit that swaps the message key or accepted tokens.
 - The fragment after `#` is not sent to the server, so the operator does not even know "whose page was opened".
 - Editing creates a new token. Old links stay valid and show the content as of signing.
-- The display name is only self-declared, so the page always shows the signer's address and zERC20 ID (against impersonation).
+- The display name is only self-declared, so the page always shows the signer's address, with the zERC20 ID on hover (against impersonation).
 - There are no handles (first-come short names). Lookup by ENS name is future work.
 
 | Field | Content | Status |
 | --- | --- | --- |
-| `v` `a` `n` `b` `i` `t` `k` | Version, address, name, bio, avatar, accepted tokens, message public key | Implemented. `m` (amount presets) is removed ([Tip amounts](#tip-amounts)) |
-| `pk` | Creator's zERC20 public key (from `lookupRecipient`). Used by the Worker for `burnAddressOf` | Added for Shop |
+| version, flags, address, tokens, message key, name, bio, avatar | As above | Implemented. No amount presets ([Tip amounts](#tip-amounts)) |
+| `pk` | Creator's zERC20 public key (from `lookupRecipient`). Used by the Worker for `burnAddressOf` | Added for Shop, as a new flag |
 | `s` | Product array: `{id, title, price, token, release: "confirmed" \| "approved", mode: "enc" \| "url", url?, sealed, kid}` | Added for Shop |
 | `exp` | Expiry (optional). Since the system is stateless, this is the only way to expire tokens with old prices | Added for Shop |
 
-Tokens are accepted only up to 2000 characters (`MAX_TOKEN_LENGTH`, same in w.js). Each product carries sealed data, so a few products reach the limit. If a token exceeds it, split products across tokens or revisit the limit.
+Tokens are accepted only up to 2200 characters (`MAX_TOKEN_LENGTH`, same in w.js), just above the longest valid profile. Each product carries sealed data, so a few products reach the limit. If a token exceeds it, split products across tokens or revisit the limit.
 
 ## Tip amounts
 
@@ -218,15 +219,15 @@ The tip form picks a count of donuts, as Buy Me a Coffee picks coffees, and also
 
 - **Stablecoins only.** A tip is a donation, so a new link takes only zUSDC and zJPYC (`ACCEPTED_SYMBOLS` in `src/client/lib/zerc20.ts`), on any chain the network has them. A donut then means the same to the tipper and the creator on the day it is sent and the day it is withdrawn. Links signed earlier with other tokens still work.
 
-- **One price table for everyone.** `1 🍩` has one fixed price per asset, defined by the app, not by the creator. For example 3 USDC, 500 JPYC (values to settle). The choices are `×1` `×3` `×5`, then "Other" for a free amount in the asset's units.
+- **One price table for everyone.** `1 🍩` has one fixed price per asset, defined by the app, not by the creator. 2 USDC and 300 JPYC (`src/client/lib/donuts.ts`). The choices are `×1` `×3` `×5`, then "Other" for a free amount in the asset's units.
 - **Why the creator cannot set amounts.** Per-creator presets are a fingerprint. If one creator's presets are 7 and 15, every wrap of 7 or 15 points to them, which breaks promise 2. The same table for every creator makes a chosen amount say nothing about the recipient. Old presets were also in raw token units shared across assets, so `1, 3, 5, 10` meant 10 ETH on one token and 1 yen on another.
 - **Free amount.** Allowed, with the warning that an unusual amount is easier to match on chain. The form shows the donut count it equals when it is a whole number.
-- The table lives in the app, keyed by `chainId:symbol`, and changes with a release. A token the table does not list shows only the free amount.
+- The table lives in the app, keyed by the paying symbol (the same price on every chain), and changes with a release. A token the table does not list shows only the free amount.
 - Removed: the token's `m` field, the widget's `amounts` attribute, and the preset inputs in the builder.
 
 ## Wallets
 
-Two ways in, decided 2026-12-03. No WalletConnect.
+Two ways in, decided 2026-12-03. Tippers also get WalletConnect (2026-12-04), see below.
 
 | | Desktop: browser wallet | Phone: zERC20 passkey wallet |
 | --- | --- | --- |
@@ -243,6 +244,7 @@ What this changes:
 - **Path B has no calldata.** The relayer sends the transaction, so a message cannot ride in a tail. It has to ride in storage with the note, which moves decision 2 toward the storage record.
 - **The prover runs in the phone's browser.** `send` proves a JoinSplit locally (`preloadProver`). Speed and memory on mid-range phones are unknown (spike 9).
 - **Passkeys without PRF do not work.** Some providers return no PRF output (for example passkeys stored in Bitwarden), and some devices return it only on a second authentication after creation. Check right after creating the passkey and say plainly when it cannot be used.
+- **Tippers rarely fund a new passkey wallet.** Someone without a wallet has no USDC or JPYC, and card onramps (KYC, minimums, fees) cost more than a donut. So Path B waits, and tippers on a phone pay from the wallet app they already have: the tip page (`/p`) offers WalletConnect (wagmi's `walletConnect` connector, QR or deep link) next to browser wallets. Only WalletConnect, not Reown AppKit's social or email logins. The compact embed keeps handing off to `/p`, because the QR dialog needs the whole window. The Reown Cloud project ID is in `eth.ts` (public; Reown serves it only on the domains allowed there), and `VITE_WC_PROJECT_ID` overrides it. Creators keep the browser wallet or passkey choice.
 - **zERC20 compatibility.** If the PRF salt matches zERC20's own app, the same passkey opens the same account there, which is the exit if donut goes away. The salt convention is not documented in the SDK (spike 10).
 
 ## Payment paths

@@ -35,7 +35,6 @@ export function Embed() {
           token={token}
           title={hideTitle ? undefined : `Tip ${profile.name || 'this creator'} privately`}
           compact
-          amounts={options.amounts}
           defaultToken={options.token}
           onEvent={(e: TipEvent) => post(e)}
         />

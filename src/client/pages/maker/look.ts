@@ -12,7 +12,6 @@ export interface Look {
   radius: string;
   variant: string;
   floating: string;
-  amounts: string;
 }
 
 export const DEFAULT_LOOK: Look = {
@@ -25,7 +24,6 @@ export const DEFAULT_LOOK: Look = {
   radius: '',
   variant: 'solid',
   floating: '',
-  amounts: '',
 };
 
 /** The element's attributes: only what differs from its defaults, so snippets stay short. */
@@ -43,7 +41,6 @@ export function lookAttrs(o: Look, token: string, forPreview: boolean): [string,
     // A floating preview would pin itself to the page's corner.
     if (!forPreview && o.floating) a.push(['floating', o.floating === 'right' ? '' : o.floating]);
   }
-  add('amounts', o.amounts);
   return a;
 }
 

@@ -1,6 +1,6 @@
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { describe, expect, it } from 'vitest';
-import { type Profile, b64urlDecode, b64urlEncode, encodePayload, makeToken, profileMessage, readToken, validateProfile } from './profile';
+import { MAX_TOKEN_LENGTH, type Profile, b64urlDecode, b64urlEncode, encodePayload, makeToken, profileMessage, readToken, validateProfile } from './profile';
 
 const acct = privateKeyToAccount(generatePrivateKey());
 const base: Profile = {
@@ -9,7 +9,6 @@ const base: Profile = {
   bio: 'I draw things',
   avatarUrl: 'https://example.com/a.png',
   tokens: ['84532:zUSDC', '80002:zJPYC'],
-  amounts: ['1', '3.5'],
   msgKey: 'a'.repeat(64),
 };
 
@@ -20,9 +19,7 @@ async function tokenFor(p: Profile, signer = acct) {
 
 describe('validateProfile', () => {
   it('accepts a good profile', () => expect(validateProfile(base)).toEqual([]));
-  it('rejects bad amounts, tokens and urls', () => {
-    expect(validateProfile({ ...base, amounts: ['0'] })).toHaveLength(1);
-    expect(validateProfile({ ...base, amounts: ['1.1234567'] })).toHaveLength(1);
+  it('rejects bad tokens and urls', () => {
     expect(validateProfile({ ...base, tokens: ['base:usdc'] })).toHaveLength(1);
     expect(validateProfile({ ...base, tokens: ['1:zETH', '1:zETH'] })).toHaveLength(1);
     expect(validateProfile({ ...base, avatarUrl: 'javascript:alert(1)' })).toHaveLength(1);
@@ -32,9 +29,29 @@ describe('validateProfile', () => {
 describe('profile tokens', () => {
   it('round-trips a signed profile', async () => {
     const t = await tokenFor(base);
-    expect(t.length).toBeLessThan(700);
+    expect(t).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(t.length).toBeLessThan(250);
     const p = await readToken(t);
     expect(p).toEqual({ ...base, address: acct.address.toLowerCase() });
+  });
+
+  it('round-trips a bare profile, big chain ids and a symbol without a code', async () => {
+    const bare: Profile = { address: acct.address, name: '', bio: '', avatarUrl: '', tokens: ['8453:zUSDC', '999999999999:zFOO'], msgKey: '' };
+    const t = await tokenFor(bare);
+    expect(await readToken(t)).toEqual({ ...bare, address: acct.address.toLowerCase() });
+  });
+
+  it('keeps the longest valid profile under the length limit', async () => {
+    const longest: Profile = {
+      ...base,
+      name: '🍩'.repeat(30),
+      bio: 'あ'.repeat(280),
+      avatarUrl: `https://${'a'.repeat(292)}`,
+      tokens: Array.from({ length: 12 }, (_, i) => `${999999999900 + i}:zTOKENSYMBOL${i}`),
+    };
+    const t = await tokenFor(longest);
+    expect(t.length).toBeLessThanOrEqual(MAX_TOKEN_LENGTH);
+    expect((await readToken(t)).bio).toBe(longest.bio);
   });
 
   it('refuses a token signed by another account', async () => {
@@ -43,16 +60,26 @@ describe('profile tokens', () => {
   });
 
   it('refuses a token whose payload was changed after signing', async () => {
-    const t = await tokenFor(base);
-    const [payload, sig] = t.split('.') as [string, string];
-    const json = JSON.parse(new TextDecoder().decode(b64urlDecode(payload)));
-    json.k = 'b'.repeat(64); // swap the message key for an attacker's
-    const forged = `${b64urlEncode(new TextEncoder().encode(JSON.stringify(json)))}.${sig}`;
-    await expect(readToken(forged)).rejects.toThrow(/not signed/);
+    const signed = await tokenFor(base);
+    const bytes = b64urlDecode(signed);
+    const swapped = b64urlDecode(encodePayload({ ...base, msgKey: 'b'.repeat(64) })); // an attacker's message key
+    const forged = new Uint8Array([...swapped, ...bytes.subarray(bytes.length - 64)]);
+    await expect(readToken(b64urlEncode(forged))).rejects.toThrow(/not signed/);
   });
 
   it('refuses malformed and oversized tokens', async () => {
     await expect(readToken('not a token')).rejects.toThrow(/malformed/);
-    await expect(readToken(`${'A'.repeat(3000)}.AA`)).rejects.toThrow(/malformed/);
+    await expect(readToken('A'.repeat(3000))).rejects.toThrow(/malformed/);
+    await expect(readToken('AAAA')).rejects.toThrow(/malformed/);
+    const t = b64urlDecode(await tokenFor(base));
+    await expect(readToken(b64urlEncode(new Uint8Array([...t.subarray(0, -64), 0, ...t.subarray(-64)])))).rejects.toThrow(/malformed/);
+  });
+
+  it('says a link with an unknown symbol code is from a newer version', async () => {
+    const payload = b64urlDecode(encodePayload({ ...base, tokens: ['8453:zUSDC'] }));
+    // version, flags, address (20), count, chainId 8453 (2 bytes of LEB128), then the symbol code
+    payload[25] = 200;
+    const sig = await acct.signMessage({ message: profileMessage(b64urlEncode(payload)) });
+    await expect(readToken(makeToken(b64urlEncode(payload), sig))).rejects.toThrow(/newer version/);
   });
 });
