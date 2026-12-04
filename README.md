@@ -10,7 +10,8 @@ Private tipping links and widgets on [zERC20](https://zerc20.io). Each tip lands
   <donut-widget profile="<token>" color="#0ea5e9"></donut-widget>
   ```
   Make one on the top page; `https://<host>/#<token>` opens an existing link to edit or restyle it. Attributes, CSS variables and parts: [docs/design.md](docs/design.md#widget-wjs-web-components-combined-with-an-iframe).
-- README badge: `[![Tip privately](https://<host>/badge.svg?text=You)](https://<host>/p#<token>)`
+- README badge: `[![Tip privately](https://<host>/badge.svg?text=You)](https://<host>/p#<token>)` (`label` sets the left side, default `donut`)
+- Dashboard: `/dashboard`, where a creator opens their account (browser wallet or passkey) to see balances, tips and messages, and withdraw.
 
 Design: [docs/design.md](docs/design.md).
 
@@ -23,6 +24,8 @@ pnpm install
 pnpm dev                     # cf dev → http://localhost:5173 (zERC20 testnet)
 node scripts/smoke-api.ts    # server check against the dev server (also prints a signed test token)
 pnpm test && pnpm typecheck  # typecheck runs `cf workers types` first
+pnpm e2e                     # browser tests (desktop and phone); starts or reuses `pnpm dev`
+pnpm build && pnpm build:mainnet
 ```
 
 Deploy (WalletConnect uses donut's Reown Cloud project, which allows only donut's domains and localhost; set `VITE_WC_PROJECT_ID` for another):
@@ -32,7 +35,7 @@ pnpm deploy                  # testnet: Worker donut-test on donut-test.0x7.sh
 pnpm deploy:mainnet          # mainnet: Worker donut on donut.0x7.sh
 ```
 
-Stack: Vite + React, Hono on Cloudflare Workers (no database), `@zerc20/wallet-sdk`, viem.
+Stack: Vite + Preact (wagmi and TanStack Query run on `preact/compat`), Tailwind CSS, Hono on Cloudflare Workers (no database), `@zerc20/wallet-sdk`, viem.
 
 ## License
 
