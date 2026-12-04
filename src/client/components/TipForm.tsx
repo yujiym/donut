@@ -6,7 +6,7 @@ import { MAX_FROM, MAX_MESSAGE_BYTES, MAX_TEXT, messageBytes, sealTipMessage } f
 import type { Connector } from 'wagmi';
 import { DONUT_COUNTS, donutAmount, donutCount } from '../lib/donuts';
 import { chainById, connectWallet, useWalletConnect, useWallets } from '../lib/eth';
-import { type TipStep, type Token, errorText, payingSymbol, sendTip, tokenKey, tokenLabel, tokensOf, warmTipper } from '../lib/zerc20';
+import { TipPending, type TipStep, type Token, errorText, payingSymbol, sendTip, tokenKey, tokenLabel, tokensOf, waitForTip, warmTipper } from '../lib/zerc20';
 
 const STEPS: { key: TipStep; label: string }[] = [
   { key: 'preparing', label: 'Preparing a fresh private address' },
@@ -46,6 +46,8 @@ export function TipForm(props: {
   const [from, setFrom] = useState('');
   const [step, setStep] = useState<TipStep | null>(null);
   const [error, setError] = useState('');
+  // A wrap sent whose outcome is not known yet: no new tip until it is (formal/tipSend.qnt, noDoublePay).
+  const [pending, setPending] = useState<TipPending | null>(null);
   const [tx, setTx] = useState<{ hash: Hex; chainId: bigint } | null>(null);
   const [loadError, setLoadError] = useState('');
   const browserWallets = useWallets();
@@ -61,7 +63,7 @@ export function TipForm(props: {
   const token = useMemo(() => tokens.find((t) => tokenKey(t) === tokenK) ?? tokens[0], [tokens, tokenK]);
   const symbol = token ? payingSymbol(token) : '';
   const value = (count !== null && donutAmount(symbol, count)) || amount;
-  const busy = sending || (step !== null && step !== 'done');
+  const busy = sending || pending !== null || (step !== null && step !== 'done');
   const takesMessages = !!profile.msgKey;
   const hasMessage = takesMessages && (message.trim() || from.trim());
   const bytesLeft = MAX_MESSAGE_BYTES - messageBytes({ text: message.trim(), from: from.trim() });
@@ -81,12 +83,50 @@ export function TipForm(props: {
       onEvent?.({ type: 'donut:confirmed' });
     } catch (e) {
       setStep(null);
-      setError(errorText(e));
-      onEvent?.({ type: 'donut:failed' });
+      if (e instanceof TipPending) setPending(e);
+      else {
+        setError(errorText(e));
+        onEvent?.({ type: 'donut:failed' });
+      }
     } finally {
       setSending(false);
     }
   }
+
+  /** Asks again about the pending tip's own transaction; never sends another. */
+  async function checkAgain() {
+    if (!pending) return;
+    setSending(true);
+    try {
+      const hash = await waitForTip(pending);
+      setPending(null);
+      setTx({ hash, chainId: pending.chainId });
+      setStep('done');
+      onEvent?.({ type: 'donut:confirmed' });
+    } catch (e) {
+      // Still unknown: it stays pending. Reverted: nothing was paid, so the form can send again.
+      if (!(e instanceof TipPending)) {
+        setPending(null);
+        setError(errorText(e));
+        onEvent?.({ type: 'donut:failed' });
+      }
+    } finally {
+      setSending(false);
+    }
+  }
+
+  const pendingExplorer = pending && chainById(pending.chainId).blockExplorers?.default.url;
+  const pendingNote = pending && (
+    <div role="status" className="grid gap-2 rounded-card border border-line p-3">
+      <p className="text-ui text-warn">Your tip was sent and is still confirming. Do not send it again: it can still land.</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <button className="chip px-3 py-1 text-ui" onClick={checkAgain} disabled={sending}>{sending ? 'Checking…' : 'Check again'}</button>
+        {pendingExplorer && (
+          <a className="text-ui text-muted" href={`${pendingExplorer}/tx/${pending.hash}`} target="_blank" rel="noreferrer">View transaction</a>
+        )}
+      </div>
+    </div>
+  );
 
   if (loadError) return <p className="text-bad">Could not reach zERC20: {loadError}</p>;
   if (!tokens.length) return <Loading />;
@@ -158,7 +198,7 @@ export function TipForm(props: {
         {hasMessage && bytesLeft < 0 && <p className="text-warn">Too long by {-bytesLeft} bytes: the end will be cut.</p>}
         {choosing ? (
           <div className="grid gap-2">
-            {browserWallets.map((w) => <button key={w.uid} className="h-12" onClick={() => submit(w)}>{`${tipLabel} with ${w.name}`}</button>)}
+            {browserWallets.map((w) => <button key={w.uid} className="h-12" disabled={busy} onClick={() => submit(w)}>{`${tipLabel} with ${w.name}`}</button>)}
             <button className="chip" onClick={() => setChoosing(false)}>Cancel</button>
           </div>
         ) : primary || browserWallets.length ? (
@@ -181,6 +221,7 @@ export function TipForm(props: {
             ))}
           </ul>
         )}
+        {pendingNote}
         {error && <p className="text-bad">{error}</p>}
         <p className="text-ui text-muted">Your address and the amount are public, as with any transfer.</p>
       </section>
@@ -264,6 +305,7 @@ export function TipForm(props: {
           ))}
         </ul>
       )}
+      {pendingNote}
       {error && <p className="text-bad">{error}</p>}
       <p className="text-ui text-muted">Who receives this is hidden on chain. Your address and the amount are public, as with any transfer.</p>
     </div>
