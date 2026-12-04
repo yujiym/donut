@@ -12,7 +12,7 @@ describe('embeddable widget w.js', () => {
     await browser.route(HOST, (r) =>
       r.fulfill({
         contentType: 'text/html',
-        body: `<!doctype html><meta name="viewport" content="width=device-width"><h1>Host site</h1><script src="http://localhost:${port}/w.js" async></script><donut-button profile="${token}" label="Send a donut"></donut-button>`,
+        body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><h1>Host site</h1><script src="http://localhost:${port}/w.js" async></script><donut-button profile="${token}" label="Send a donut"></donut-button>`,
       }),
     );
     await browser.goto(HOST);
@@ -20,7 +20,10 @@ describe('embeddable widget w.js', () => {
     await screen.getByRole('button', 'Send a donut').tap();
     const dialog = screen.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(browser.frameLocator('iframe[part="frame"]').getByRole('button', '1 USDC')).toBeVisible();
+    const frame = browser.frameLocator('iframe[part="frame"]');
+    await expect(frame.getByRole('button', '1 donut, 2 USDC')).toBeVisible();
+    // No browser wallet in the iframe: the embed hands off to the tip page in a new tab.
+    await expect(frame.getByRole('link', 'Open to tip with your wallet')).toBeVisible();
     await app.screenshot('widget-button dialog open with iframe');
     if (await isPhone(browser)) {
       const box = (await dialog.boundingBox())!;
@@ -37,12 +40,12 @@ describe('embeddable widget w.js', () => {
     await browser.route(HOST, (r) =>
       r.fulfill({
         contentType: 'text/html',
-        body: `<!doctype html><meta name="viewport" content="width=device-width"><h1>Host site</h1><script src="http://localhost:${port}/w.js" async></script><donut-widget profile="${token}"></donut-widget>`,
+        body: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><h1>Host site</h1><script src="http://localhost:${port}/w.js" async></script><donut-widget profile="${token}"></donut-widget>`,
       }),
     );
     await browser.goto(HOST);
     test.skip(await isPhone(browser), 'same at every size');
-    await expect(browser.frameLocator('donut-widget iframe').getByRole('button', '1 USDC')).toBeVisible();
+    await expect(browser.frameLocator('donut-widget iframe').getByRole('button', '1 donut, 2 USDC')).toBeVisible();
     await app.screenshot('widget-inline form rendered');
   });
 });
