@@ -4,6 +4,7 @@ import type { Hex } from 'viem';
 import type { Profile } from '../../shared/profile';
 import { MAX_FROM, MAX_MESSAGE_BYTES, MAX_TEXT, messageBytes, sealTipMessage } from '../../shared/seal';
 import type { Connector } from 'wagmi';
+import walletConnectIcon from '../icons/wallet-walletconnect.svg';
 import { DONUT_COUNTS, donutAmount, donutCount } from '../lib/donuts';
 import { chainById, connectWallet, useWalletConnect, useWallets } from '../lib/eth';
 import { TipPending, type TipStep, type Token, errorText, payingSymbol, sendTip, tokenKey, tokenLabel, tokensOf, waitForTip, warmTipper } from '../lib/zerc20';
@@ -211,7 +212,10 @@ export function TipForm(props: {
         {walletConnect && browserWallets.length > 0 && !choosing && (
           <p className="text-center text-ui text-muted">
             or{' '}
-            <button className="border-0 bg-transparent p-0 text-fg underline" disabled={busy || !valid} onClick={() => submit(walletConnect)}>use WalletConnect</button>
+            <button className="inline-flex items-center gap-1 border-0 bg-transparent p-0 align-middle text-fg underline" disabled={busy || !valid} onClick={() => submit(walletConnect)}>
+              <img src={walletConnectIcon} alt="" className="size-5" />
+              WalletConnect
+            </button>
           </p>
         )}
         {step && (
