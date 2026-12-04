@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="179" height="36" viewBox="0 0 179 36" role="img" aria-label="Buy me a donut!">
+<title>Buy me a donut!</title>
+<!-- The default <donut-button> (black pill, size md) as an image, for READMEs and other places w.js cannot run. -->
+<rect width="179" height="36" rx="18" fill="#000"/>
+<text x="16" y="24" font-family="'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif" font-size="17">🍩</text>
+<text x="41" y="23.5" fill="#fff" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="600" textLength="116" lengthAdjust="spacingAndGlyphs">Buy me a donut!</text>
+</svg>
