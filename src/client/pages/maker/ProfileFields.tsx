@@ -26,8 +26,8 @@ export const draftOf = (p: Profile): Draft => ({
 export const differs = (d: Draft, p: Profile) =>
   JSON.stringify(draftOf(p)) !== JSON.stringify({ ...d, name: d.name.trim(), bio: d.bio.trim(), avatarUrl: d.avatarUrl.trim() });
 
-/** Step 1, Accepts: what the link takes. Messages ride with any tip, from the page, the button's dialog or the inline form. */
-export function AcceptsFields(props: { draft: Draft; setDraft: Dispatch<StateUpdater<Draft>>; tokens: Token[] | null }) {
+/** Step 1, Coins: what the link takes. Messages ride with any tip, from the page, the button's dialog or the inline form. */
+export function CoinsFields(props: { draft: Draft; setDraft: Dispatch<StateUpdater<Draft>>; tokens: Token[] | null }) {
   const { draft: d, setDraft, tokens } = props;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((x) => ({ ...x, [k]: v }));
   return (

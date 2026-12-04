@@ -4,10 +4,10 @@ import { installWallet, isPhone, signedToken } from '../../../../e2e/wallet';
 
 // Feature map: features/maker.md. Signing talks to the zERC20 testnet (registration, storage): allow 90 s.
 describe('maker on /', () => {
-  test('maker-steps: messages sit with Accepts, and Customize page previews the tip page header as it is typed', async ({ app, screen }) => {
+  test('maker-steps: messages sit with Coins, and Customize page previews the tip page header as it is typed', async ({ app, screen }) => {
     await app.open('/');
     await expect(screen.getByRole('heading', 'Make your tip page and button')).toBeVisible();
-    await expect(screen.getByRole('heading', 'Accepts')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Coins')).toBeVisible();
     await expect(screen.getByLabel('Take messages with tips (encrypted to you, on chain)')).toBeChecked();
     await expect(screen.getByLabel('Name')).toBeHidden();
     // Next waits for the token list from testnet: the capture shows the picker, not "Loading…".

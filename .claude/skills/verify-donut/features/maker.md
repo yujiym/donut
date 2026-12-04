@@ -4,7 +4,7 @@ On the top page a creator picks accepted tokens and whether to take messages, op
 
 ## Sub-features
 
-- `maker-steps` walks the four steps: "Take messages…" sits in Accepts (checked by default), "Customize page" previews the tip page header (name, bio) as it is typed, and "Customize button" follows with `Edit Customize page` folded above. Runs on desktop and phone.
+- `maker-steps` walks the four steps: "Take messages…" sits in Coins (checked by default), "Customize page" previews the tip page header (name, bio) as it is typed, and "Customize button" follows with `Edit Customize page` folded above. Runs on desktop and phone.
 - `maker-create` makes a named button and signs it, so the code and link appear.
 - `maker-reopen` reopens `/#<token>`, which shows the signed state with nothing to sign, and `Edit Customize page` shows the saved name.
 - `maker-link` opens the made link `/p#<token>`, which shows the name and "✓ Signed by 0x1234…abcd".
@@ -15,7 +15,7 @@ On the top page a creator picks accepted tokens and whether to take messages, op
 
 ## How to get to it (user POV)
 
-- Open `/`. Step 1 is "Accepts" (tokens, messages), step 2 "Customize page" (name, bio, avatar, with a header preview), step 3 "Customize button" (the look), step 4 "Finalize" (or "Your link and code" once signed). Step 4 has two account cards, `Browser wallet` and `Passkey`.
+- Open `/`. Step 1 is "Coins" (tokens, messages), step 2 "Customize page" (name, bio, avatar, with a header preview), step 3 "Customize button" (the look), step 4 "Finalize" (or "Your link and code" once signed). Step 4 has two account cards, `Browser wallet` and `Passkey`.
 - Open `/#<token>` from a bookmark to edit an existing link.
 - Open `/widget#<token>`, the old builder URL, which redirects to `/#<token>`.
 - Choose "Make one →" on the signed-out `/dashboard`, "Make a button" in its account menu, or the "Made with 🍩" footer link on a tip page.

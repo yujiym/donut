@@ -11,7 +11,7 @@ import { HowItWorks } from './landing/HowItWorks';
 import { DEFAULT_LOOK, type Look } from './maker/look';
 import { LookFields } from './maker/LookFields';
 import { Preview } from './maker/Preview';
-import { AcceptsFields, type Draft, EMPTY_DRAFT, PageFields, differs, draftOf } from './maker/ProfileFields';
+import { CoinsFields, type Draft, EMPTY_DRAFT, PageFields, differs, draftOf } from './maker/ProfileFields';
 import { Result } from './maker/Result';
 import { Step } from './maker/Step';
 
@@ -123,7 +123,7 @@ export function Landing() {
   const chosen = (tokens ?? []).filter((t) => draft.tokens.includes(tokenKey(t)));
   const bySymbol = new Map<string, string[]>();
   for (const t of chosen) bySymbol.set(t.symbol, [...(bySymbol.get(t.symbol) ?? []), CHAIN_NAMES[String(t.chainId)] ?? String(t.chainId)]);
-  const acceptsSummary = [...[...bySymbol].map(([sym, chains]) => `${sym}: ${chains.join(', ')}`), draft.messages ? 'Messages' : ''].filter(Boolean).join(' · ');
+  const coinsSummary = [...[...bySymbol].map(([sym, chains]) => `${sym}: ${chains.join(', ')}`), draft.messages ? 'Messages' : ''].filter(Boolean).join(' · ');
   const pageSummary = [draft.name.trim() || 'Anonymous creator', draft.bio.trim() && 'bio', draft.avatarUrl.trim() && 'avatar'].filter(Boolean).join(' · ');
   const lookSummary = look.kind === 'donut-button' ? `Button · ${look.label || 'icon only'}` : 'Inline form';
 
@@ -155,8 +155,8 @@ export function Landing() {
 
       <section aria-labelledby="maker-title" className="pt-4">
         <h2 id="maker-title" className="pb-3 text-lg">{signed ? 'Your tip page and button' : 'Make your tip page and button'}</h2>
-        <Step n={1} title="Accepts" icon={<span aria-hidden="true">🏛️</span>} hint="The tokens and chains you take, and whether tippers can add a message." summary={acceptsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
-          <AcceptsFields draft={draft} setDraft={setDraft} tokens={tokens} />
+        <Step n={1} title="Coins" icon={<span aria-hidden="true">🪙</span>} hint="The tokens and chains you take, and whether tippers can add a message." summary={coinsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
+          <CoinsFields draft={draft} setDraft={setDraft} tokens={tokens} />
           <NextButton onClick={() => setStep(2)} disabled={!draft.tokens.length} />
         </Step>
         <Step n={2} title="Customize page" icon={<span aria-hidden="true">👤</span>} hint="Who tippers see on your tip page. The name also titles the tip form. All optional." summary={pageSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
