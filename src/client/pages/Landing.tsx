@@ -155,7 +155,7 @@ export function Landing() {
 
       <section aria-labelledby="maker-title" className="pt-4">
         <h2 id="maker-title" className="pb-3 text-lg">{signed ? 'Your tip page and button' : 'Make your tip page and button'}</h2>
-        <Step n={1} title="Coins" icon={<span aria-hidden="true">🪙</span>} hint="The tokens and chains you take, and whether tippers can add a message." summary={coinsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
+        <Step n={1} title="Coins" icon={<span aria-hidden="true">💰</span>} hint="The tokens and chains you take, and whether tippers can add a message." summary={coinsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
           <CoinsFields draft={draft} setDraft={setDraft} tokens={tokens} />
           <NextButton onClick={() => setStep(2)} disabled={!draft.tokens.length} />
         </Step>
