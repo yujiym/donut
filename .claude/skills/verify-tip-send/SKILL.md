@@ -10,17 +10,17 @@ description: Model-check donut's tip payment flow (the tip form's button, `sendT
 
 The check runs on a small Quint model of the flow, not on the TypeScript. Each step of the model names the code it stands for. A pass covers that model within its bounds (below), not the whole app.
 
-## Status: the current code breaks the property
+## Status: holds (fixed 2026-12-04)
 
-At the sync commit, the check finds this counterexample (12 steps, exhaustive with Apalache):
+`pnpm verify:tip-send` passes. Before the fix, it found this double payment, and `stepBeforeFix` still finds it:
 
 1. The tipper taps Tip. `sendTip` sends the approve, then the wrap into a fresh burn address.
 2. The chain is slow. `waitForTransactionReceipt` gives up after its default 180 s and throws.
-3. `TipForm` shows the error and, in `finally`, enables the button again. The wrap is still pending.
-4. The tipper taps Tip again, same form, same amount. `sendTip` asks `depositTransactions` again, which wraps into another fresh burn address.
+3. `TipForm` showed the error and enabled the button again, while the wrap was still pending.
+4. The tipper taps Tip again. `sendTip` asks `depositTransactions` again, which wraps into another fresh burn address.
 5. Both wraps are mined. One tip was meant, two were paid.
 
-This is a finding about the product, reported to the user on 2026-12-04, not fixed here. Until it is fixed, `pnpm verify:tip-send` failing with this trace is the expected result. Any other trace is new.
+The fix: a failed wait for the wrap throws `TipPending` with the wrap's hash, the form stays `busy` (every Tip button disabled) and shows "Check again", which waits on that same hash (`waitForTip`). Only a reverted wrap, which paid nothing, lets the form send again.
 
 ## Does a change touch the verified code?
 
@@ -28,16 +28,17 @@ Run the check when a change touches any of these (the coverage record):
 
 | Code | What the model takes from it |
 | --- | --- |
-| `src/client/lib/zerc20.ts` `sendTip` | one `depositTransactions` call per attempt, then approve and wrap, each sent and its receipt awaited; a reverted receipt throws |
-| `src/client/components/TipForm.tsx` `submit` | any throw ends in `setStep(null)`, an error, and `setSending(false)`: the button is enabled again with the same amount |
+| `src/client/lib/zerc20.ts` `sendTip` | one `depositTransactions` call per attempt, then approve and wrap, each sent and its receipt awaited; a reverted receipt throws; a failed wait for the wrap throws `TipPending` |
+| `src/client/lib/zerc20.ts` `TipPending`, `waitForTip` | the pending wrap's hash; waiting again on it alone, never sending |
+| `src/client/components/TipForm.tsx` `submit`, `checkAgain`, `busy` | any other throw ends in an error with the button enabled again, same amount; `TipPending` sets `pending`, which keeps `busy` true until `checkAgain` sees the wrap mined (thank-you card) or reverted (error) |
 | `src/client/components/TipForm.tsx` thank-you card | "Tip again" returns to a fresh form, a new intended tip |
 | `@zerc20/wallet-sdk` `depositTransactions` (wallet.d.ts) | "the wrap into a fresh burn address", recorded and handed to nothing else: every call pays a new address |
 | `viem` `waitForTransactionReceipt` | `timeout = 180_000`: throws while the transaction can still be mined |
 
-**Sync commit:** `b1be57a`. The model was last confirmed to describe the code above at this commit. Find what changed since with:
+**Sync commit:** `771ec6e`. The model was last confirmed to describe the code above at this commit. Find what changed since with:
 
 ```sh
-git log --oneline b1be57a..HEAD -- src/client/lib/zerc20.ts src/client/components/TipForm.tsx package.json
+git log --oneline 771ec6e..HEAD -- src/client/lib/zerc20.ts src/client/components/TipForm.tsx package.json
 ```
 
 Move the sync commit forward only after you have read those changes and confirmed that the model still describes the code (or updated it so it does).
@@ -54,10 +55,10 @@ That is `quint verify formal/tipSend.qnt --invariant=noDoublePay --max-steps=12`
 
 For a quick random search instead, use `pnpm exec quint run formal/tipSend.qnt --invariant=noDoublePay --max-steps=15 --max-samples=20000`.
 
-The model with the receipt wait that never gives up, which must pass:
+**Able to fail.** The model of the code before the fix, where a timed-out wait was a plain error, must still fail with the double payment above. If it passes, the check has gone blind (a guard or bound changed): find out why before trusting a pass.
 
 ```sh
-pnpm exec quint verify formal/tipSend.qnt --step=stepWithoutTimeout --invariant=noDoublePay --max-steps=12
+pnpm exec quint verify formal/tipSend.qnt --step=stepBeforeFix --invariant=noDoublePay --max-steps=12
 ```
 
 Tools: `@informalsystems/quint` 0.35.0 (pinned in package.json), Apalache 0.62.4 and the Rust evaluator 0.8.0 (fetched by Quint).
@@ -71,7 +72,6 @@ Tools: `@informalsystems/quint` 0.35.0 (pinned in package.json), Apalache 0.62.4
 ## When a change is intended
 
 - **The code changed and the promise did not** (a refactor, a fix): change the model to describe the new code, step for step, before you rerun. Keep one awaited call as one action. Do not shape the model by what passes.
-- **A fix for the finding.** Model what the fix does (for example: after a receipt timeout the form keeps waiting on the same hash, or a retry reuses the attempt's transactions instead of calling `depositTransactions` again). Then `pnpm verify:tip-send` must pass, and update the Status section.
 - **The promise itself changed on purpose.** Change `noDoublePay` only with evidence that it is intended (the design doc, a commit message), and write down the old and new wording.
 
 Never weaken `noDoublePay`, lower `MAX_WRAPS` or `--max-steps`, or delete an action just to make the check pass.
@@ -82,7 +82,8 @@ Covered: one tipper, one tip form, ERC20 and native tokens (the approve step is 
 
 Left out, each a reason the pass is not the whole story:
 
-- A failure after the wrap is broadcast other than the receipt wait (for example the RPC dropping between `sendTransaction` and the wait) is modeled only as the timeout path; it has the same effect.
+- A wallet that broadcasts the wrap and then throws from `sendTransaction` (no hash returned) is modeled as a decline: nothing paid. If a wallet does this, the form can send again and pay twice; the model would need a `declined` that leaves a `Pending` wrap.
+- "Check again" while the wrap stays pending forever leaves the form waiting: this checks safety (no double payment), not that a tip always finishes.
 - Two taps before the button re-renders as disabled: Preact queues re-renders with `queueMicrotask` (node_modules/preact/src/component.js `enqueueRender`), which runs before the next click event, so a tap during `sending` is not modeled.
 - Several tabs or devices tipping at once, wallet-side replacement or cancellation of a pending wrap, and the tip message are out of the model.
 - What happens on chain after a wrap is mined (screening, the creator's dashboard) is out of scope.
