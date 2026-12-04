@@ -26,6 +26,9 @@ Preconditions:
 
 - **Before connect.** Open `/dashboard` with the `creator` wallet. Run `$S run dashboard -- --target desktop`. Screenshot `dashboard-open before connect`.
 - **Connect.** Choose `Connect wallet`. Status goes "Connecting your wallet…" then "Sign once to unlock…". Within 90 s the account menu (short address), `Received` with "Nothing yet…", and `Messages` with "No messages yet." show, and no `Withdraw` button shows. Screenshot `dashboard-open connected`.
+- **Account menu.** Connect as above, then choose `Account <address>` (`--grep dashboard-account`). "zERC20 ID zerc20id…" shows. Screenshot `dashboard-account menu`. Choose `Sign out`, and the heading `Open your dashboard` shows. Screenshot `dashboard-account signed out`.
+- **Reload stays open.** Connect, then reload (`--grep dashboard-remember`). A `Loading` spinner shows and `Open your dashboard` does not. Screenshot `dashboard-remember reloading`. `Received` shows again and the wallet's signature count is unchanged. Screenshot `dashboard-remember reloaded`. Sign out and reload, and `Connect wallet` shows within 30 s. Screenshot `dashboard-remember signed out and reloaded`.
+- **Footer.** With no wallet, open `/dashboard` and choose the footer's `How it works` (`--grep dashboard-footer`, both targets). The `How it works` heading is in the viewport and no "not a valid donut link" error shows. Screenshot `dashboard-footer how it works`.
 
 ## Gotchas
 
