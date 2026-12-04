@@ -44,6 +44,10 @@ describe('dashboard', () => {
     await app.screenshot('dashboard-remember connected');
 
     await browser.reload();
+    // Until it knows the account reopens, a spinner shows instead of the connect screen.
+    await expect(screen.getByRole('status', 'Loading')).toBeVisible();
+    await expect(screen.getByRole('heading', 'Open your dashboard')).toBeHidden();
+    await app.screenshot('dashboard-remember reloading');
     await expect(screen.getByRole('heading', 'Received')).toBeVisible({ timeout: 90_000 });
     await expect(screen.getByRole('heading', 'Open your dashboard')).toBeHidden();
     expect(account.signatures()).toBe(signed);

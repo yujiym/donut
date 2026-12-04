@@ -6,7 +6,7 @@
 
 - `dashboard-open` connects the wallet and signs, then shows the empty account: `Received` with "Nothing yet. Tips show here…", `Messages` with "No messages yet.", and no `Withdraw` button.
 - `dashboard-account` opens the account menu (button "Account <address>"): it shows "zERC20 ID zerc20id…", and `Sign out` returns to "Open your dashboard".
-- `dashboard-remember` reloads an open account: it reopens without a wallet prompt or a new signature (the seed is kept in IndexedDB, sealed with a non-extractable key). After `Sign out`, a reload shows "Open your dashboard" again.
+- `dashboard-remember` reloads an open account: a spinner shows (never the connect screen) until it reopens without a wallet prompt or a new signature (the seed is kept in IndexedDB, sealed with a non-extractable key). After `Sign out`, a reload shows "Open your dashboard" again.
 - `dashboard-footer` follows the footer's `How it works` to `/#how-it-works`, which scrolls the top page to that section and is not read as a link token.
 - `dashboard-passkey` (unreachable: needs a WebAuthn authenticator with PRF) chooses `Passkey`, then `Open with passkey`. The backup banner's `Show` reveals 24 words.
 - `dashboard-phrase` (unreachable without a phrase from `dashboard-passkey`) chooses `Use recovery phrase`, pastes the 24 words, and `Open with recovery phrase` shows the same zERC20 ID.

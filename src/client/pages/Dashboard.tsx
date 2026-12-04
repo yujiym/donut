@@ -6,12 +6,16 @@ import { type Remembered, forget, recall } from '../lib/remember';
 import {
   type CreatorSession, errorText, loadNetwork, openCreator, openPasskeyCreator, openPhraseCreator, passkeySession, phraseSession,
 } from '../lib/zerc20';
+import { Loading } from '../components/Loading';
 import { SiteFooter } from '../components/SiteFooter';
 import { AccountMenu } from './dashboard/AccountMenu';
 import { Backup } from './dashboard/Backup';
 import { Balances } from './dashboard/Balances';
 import { Messages } from './dashboard/Messages';
 import { RecentTips } from './dashboard/RecentTips';
+
+/** How long a remembered browser wallet may take to start reconnecting before the connect screen shows. */
+const RECONNECT_GRACE_MS = 1500;
 
 export function Dashboard() {
   const [session, setSession] = useState<CreatorSession | null>(null);
@@ -26,9 +30,18 @@ export function Dashboard() {
   // The account kept from the last visit until Sign out; `undefined` while it is read.
   const [remembered, setRemembered] = useState<Remembered | null | undefined>(undefined);
   const reopened = useRef(false);
+  // A remembered account being opened: the page shows a spinner, not the connect screen, until it is known.
+  const [restoring, setRestoring] = useState(false);
+  // wagmi starts as `disconnected` and only then tries to reconnect, so `disconnected` means "not this site" only once
+  // a reconnect was seen, or after a grace period for a wallet that never tries.
+  const sawReconnect = useRef(false);
+  const [graceOver, setGraceOver] = useState(false);
+  if (link === 'reconnecting' || link === 'connecting') sawReconnect.current = true;
 
   useEffect(() => {
     recall().then(setRemembered);
+    const t = setTimeout(() => setGraceOver(true), RECONNECT_GRACE_MS);
+    return () => clearTimeout(t);
   }, []);
 
   // Another account in the wallet, or the wallet let go of this site: this session is not it any more. It stays
@@ -54,18 +67,18 @@ export function Dashboard() {
       open = () => phraseSession(remembered.seed);
     }
     reopened.current = true;
-    setStatus('Opening your dashboard…');
+    setRestoring(true);
     open().then(
-      (s) => { setSession(s); setStatus(''); },
-      (e) => { setStatus(''); setError(errorText(e)); },
-    );
+      (s) => setSession(s),
+      (e) => setError(errorText(e)),
+    ).finally(() => setRestoring(false));
   }, [remembered, session, link, active, address]);
 
-  // No buttons flashing up while the remembered account is read or its wallet is still reconnecting.
-  const waiting =
-    remembered === undefined ||
-    (!!remembered && !reopened.current && remembered.kind === 'browser' && (link === 'reconnecting' || link === 'connecting'));
-  const busy = status || (waiting && !session ? 'Opening your dashboard…' : '');
+  // Undecided: the remembered account is still read, opened, or waiting for its wallet to reconnect by itself.
+  const walletSettled = link === 'connected' || (link === 'disconnected' && (sawReconnect.current || graceOver));
+  const deciding =
+    !session &&
+    (remembered === undefined || restoring || (!!remembered && !reopened.current && remembered.kind === 'browser' && !walletSettled));
 
   function signOut() {
     setSession(null);
@@ -119,6 +132,16 @@ export function Dashboard() {
     </div>
   );
 
+  if (deciding) {
+    return (
+      <main className="flex min-h-dvh flex-col pb-0">
+        {top}
+        <Loading />
+        <SiteFooter here="dashboard" />
+      </main>
+    );
+  }
+
   if (!session) {
     return (
       <main className="flex min-h-dvh flex-col pb-0">
@@ -131,10 +154,10 @@ export function Dashboard() {
           </div>
           <div className="grid w-full gap-2">
             {kind === 'passkey' ? (
-              <button className="w-full py-2.5 font-semibold" onClick={() => connect('passkey')} disabled={!!busy}>Open with passkey</button>
+              <button className="w-full py-2.5 font-semibold" onClick={() => connect('passkey')} disabled={!!status}>Open with passkey</button>
             ) : wallets.length ? (
               wallets.map((w) => (
-                <button key={w.uid} className="w-full py-2.5 font-semibold" onClick={() => connect(w)} disabled={!!busy}>
+                <button key={w.uid} className="w-full py-2.5 font-semibold" onClick={() => connect(w)} disabled={!!status}>
                   {wallets.length > 1 ? `Connect ${w.name}` : 'Connect wallet'}
                 </button>
               ))
@@ -143,7 +166,7 @@ export function Dashboard() {
             )}
           </div>
           {kind === 'passkey' && phrase === null && (
-            <button className="bg-transparent p-0 text-ui text-fg underline border-0" onClick={() => setPhrase('')} disabled={!!busy}>
+            <button className="bg-transparent p-0 text-ui text-fg underline border-0" onClick={() => setPhrase('')} disabled={!!status}>
               Use recovery phrase
             </button>
           )}
@@ -160,10 +183,10 @@ export function Dashboard() {
                   onInput={(e) => setPhrase(e.currentTarget.value)}
                 />
               </label>
-              <button onClick={() => connect('phrase')} disabled={!!busy || !phrase.trim()}>Open with recovery phrase</button>
+              <button onClick={() => connect('phrase')} disabled={!!status || !phrase.trim()}>Open with recovery phrase</button>
             </div>
           )}
-          {busy && <p className="text-ui text-muted">{busy}</p>}
+          {status && <p className="text-ui text-muted">{status}</p>}
           {error && <p className="text-bad">{error}</p>}
           <p className="text-ui text-muted">
             No button yet? <a href="/" className="text-fg">Make one →</a>
