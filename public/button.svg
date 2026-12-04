@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="173" height="36" viewBox="0 0 173 36" role="img" aria-label="Buy me a donut!">
+<title>Buy me a donut!</title>
+<!-- The default <donut-button> (black pill, size md) as an image, for READMEs and other places w.js cannot run. -->
+<rect width="173" height="36" rx="18" fill="#000"/>
+<g transform="translate(16 9.5) scale(.7083)" aria-hidden="true">
+<circle cx="12" cy="12" r="11" fill="#d99a4e"/>
+<path d="M12 3.2c2.2 0 3.3 1 5 1.6 1.6.6 2.7 2 2.9 3.9.2 1.6 1.2 2.3 1 4-.3 1.9-1.8 2.6-2.4 4.2-.7 1.7-2.3 2.9-4.2 3-1.6.1-2.4 1-4.1.8-1.9-.2-2.7-1.6-4.2-2.4-1.6-.8-2.5-2.3-2.6-4.1-.1-1.6-1.1-2.5-.8-4.2.3-1.9 1.8-2.6 2.6-4.1.8-1.6 2.5-2.7 4.4-2.6.8 0 1.6-.1 2.4-.1z" fill="#f472b6"/>
+<circle cx="12" cy="12" r="3.9" fill="#d99a4e"/>
+<circle cx="12" cy="12" r="2.8" fill="#000"/>
+<g stroke-width="1.3" stroke-linecap="round">
+<path d="M8 6.8l1.4.6M15.2 6.4l-.8 1.2M18 11l-.2 1.4M16.2 16.4l-1.3-.6M10.4 17.6l1.3-.4M6.2 13.6l.4-1.4M7.4 9.6l.2 1.3" stroke="#fde047"/>
+<path d="M11.4 6l1.4.2M17.4 8.6l-.6 1.2M13.6 17.8l1.2-.7M6.8 16l1.2.6M5.6 10.6l.9-1" stroke="#60a5fa"/>
+<path d="M18.6 14l-1 .9M9 15.4l.6 1.2M14 8.6l1.3.3" stroke="#fff"/>
+</g>
+</g>
+<text x="41" y="23.5" fill="#fff" font-family="system-ui,-apple-system,'Segoe UI',sans-serif" font-size="15" font-weight="600" textLength="116" lengthAdjust="spacingAndGlyphs">Buy me a donut!</text>
+</svg>

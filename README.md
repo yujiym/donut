@@ -13,6 +13,7 @@ Each tip lands at a fresh address only the creator can spend, so nobody can add 
   ```
   Make one on the top page; `https://<host>/#<token>` opens an existing link to edit or restyle it. Attributes, CSS variables and parts: [docs/design.md](docs/design.md#widget-wjs-web-components-combined-with-an-iframe).
 - README badge: `[![Tip privately](https://<host>/badge.svg?text=You)](https://<host>/p#<token>)` (`label` sets the left side, default `donut`)
+- README button (the default `<donut-button>` as an image): `[<img src="https://<host>/button.svg" alt="Buy me a donut!" height="36">](https://<host>/p#<token>)`
 - Dashboard: `/dashboard`, where a creator opens their account (browser wallet or passkey) to see balances, tips and messages, and withdraw.
 
 Design: [docs/design.md](docs/design.md).
