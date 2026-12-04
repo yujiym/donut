@@ -21,7 +21,7 @@ describe('tip page /p#<token>', () => {
     await expect(screen.getByRole('heading', 'E2E creator')).toBeVisible();
     await expect(screen.getByRole('heading', 'Buy E2E creator a donut')).toBeVisible();
     await expect(screen.getByRole('button', 'Tip 2 USDC')).toBeEnabled();
-    await expect(screen.getByRole('button', 'use WalletConnect')).toBeHidden();
+    await expect(screen.getByRole('button', 'WalletConnect')).toBeHidden();
     await app.screenshot('tip-no-wallet creator shown, WalletConnect tip button');
   });
 
@@ -30,7 +30,7 @@ describe('tip page /p#<token>', () => {
     await app.open(`/p#${await signedToken('creator')}`);
     test.skip(await isPhone(browser), 'same at every size');
     await expect(screen.getByRole('button', 'Tip 2 USDC')).toBeEnabled(); // default: 1 donut
-    await expect(screen.getByRole('button', 'use WalletConnect')).toBeVisible();
+    await expect(screen.getByRole('button', 'WalletConnect')).toBeVisible();
     await screen.getByRole('button', '5 donuts, 10 USDC').tap();
     const tip = screen.getByRole('button', 'Tip 10 USDC');
     await expect(tip).toBeEnabled();

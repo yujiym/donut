@@ -5,6 +5,7 @@ On the top page a creator picks accepted tokens and whether to take messages, op
 ## Sub-features
 
 - `maker-steps` walks the four steps: "Take messages…" sits in Coins (checked by default), "Customize page" previews the tip page header (name, bio) as it is typed, and "Customize button" follows with `Edit Customize page` folded above. Runs on desktop and phone.
+- `maker-reauthorize` signs with a strict test wallet (signing needs `eth_requestAccounts` on each page load, like Rabby on a page it has not been connected to), reloads, edits, and signs again: no "not authorized" (4100) error.
 - `maker-create` makes a named button and signs it, so the code and link appear.
 - `maker-reopen` reopens `/#<token>`, which shows the signed state with nothing to sign, and `Edit Customize page` shows the saved name.
 - `maker-link` opens the made link `/p#<token>`, which shows the name and "✓ Signed by 0x1234…abcd".

@@ -26,6 +26,28 @@ describe('maker on /', () => {
     await app.screenshot('maker-steps your button');
   });
 
+  test('maker-reauthorize: after a reload, signing again asks the wallet to allow this page instead of failing with 4100', async ({ app, browser, screen }) => {
+    // Strict, as Rabby: a reconnect reads eth_accounts, but signing needs eth_requestAccounts on this page load.
+    const account = await installWallet(browser, 'creator', { strict: true });
+    await app.open('/');
+    test.skip(await isPhone(browser), 'same at every size');
+    for (let i = 0; i < 3; i++) await screen.getByRole('button', 'Next').tap();
+    await screen.getByRole('button', 'Sign with your wallet').tap();
+    await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible({ timeout: 90_000 });
+
+    await browser.reload(); // wagmi reconnects from storage: connected, but this page load has not asked
+    await screen.getByRole('button', 'Edit Customize page').tap();
+    await screen.getByLabel('Name').fill('Reauthorized creator');
+    await screen.getByRole('button', 'Next').tap();
+    await screen.getByRole('button', 'Next').tap();
+    const before = account.signatures();
+    await screen.getByRole('button', 'Sign with your wallet').tap();
+    await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible({ timeout: 90_000 });
+    await expect(screen.getByText('not been authorized', { exact: false })).toBeHidden();
+    expect(account.signatures()).toBeGreaterThan(before);
+    await app.screenshot('maker-reauthorize signed again after reload');
+  });
+
   test('maker-create: a creator names their button, signs, and gets the code, the link, and an editable page', async ({ app, browser, screen }) => {
     const account = await installWallet(browser, 'creator');
     await app.open('/');
