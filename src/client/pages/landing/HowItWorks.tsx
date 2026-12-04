@@ -19,7 +19,7 @@ export function HowItWorks() {
                 <img src="/donut.svg" alt="" className="w-[62%]" />
               </span>
               <span className="grid min-w-0 leading-tight">
-                <span className="truncate text-ui font-semibold">Your name</span>
+                <span className="truncate text-ui font-semibold">Alice</span>
                 <span className="truncate text-[10px] text-muted">
                   <SealCheck className="text-good" /> Signed by you
                 </span>
