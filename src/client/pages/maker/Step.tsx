@@ -6,12 +6,14 @@ export function Step(props: {
   title: string;
   icon?: ComponentChildren;
   summary: string;
+  /** What the step is for, under its title while it is open. */
+  hint?: string;
   open: boolean;
   done: boolean;
   onOpen: () => void;
   children: ComponentChildren;
 }) {
-  const { n, title, icon, summary, open, done, onOpen, children } = props;
+  const { n, title, icon, summary, hint, open, done, onOpen, children } = props;
   return (
     <div className="-mx-4 grid gap-3 border-t border-line px-4 py-4 last:border-b sm:mx-0 sm:px-0">
       {/* On a phone the lines run edge to edge: the step reaches into main's padding and puts it back inside. */}
@@ -30,6 +32,7 @@ export function Step(props: {
             {title}
           </h2>
           {!open && summary && <p className="truncate text-ui text-muted">{summary}</p>}
+          {open && hint && <p className="text-ui text-muted">{hint}</p>}
         </div>
         {!open && (
           <button className="chip px-2.5 py-1 text-badge" onClick={onOpen} aria-label={`Edit ${title}`}>
