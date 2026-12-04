@@ -7,5 +7,5 @@
     "types": [],
     "allowImportingTsExtensions": true
   },
-  "include": ["src/worker", "src/shared", ".cloudflare/types/index.d.ts", "cloudflare.config.ts", "vite.config.ts"]
+  "include": ["src/worker", "src/shared", ".cloudflare/types/index.d.ts", "cloudflare.config.ts", "vite.config.ts", "sites.ts"]
 }
