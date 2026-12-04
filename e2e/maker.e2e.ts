@@ -8,20 +8,20 @@ test('a creator makes their button on the top page, signs, and gets the code and
   const account = await installWallet(browser, 'creator');
   await app.open('/');
   test.skip(await isPhone(browser), 'same at every size');
-  await screen.getByText('More: name', { exact: false }).tap();
+  await screen.getByRole('button', 'Next').tap(); // to Customize page
   await screen.getByLabel('Name').fill('E2E creator');
-  await screen.getByRole('button', 'Next').tap(); // to the look
-  await screen.getByRole('button', 'Next').tap(); // to signing
+  await screen.getByRole('button', 'Next').tap(); // to Customize button
+  await screen.getByRole('button', 'Next').tap(); // to Finalize
   await screen.getByRole('button', 'Sign with your wallet').tap();
-  await expect(screen.getByRole('heading', 'Your button')).toBeVisible({ timeout: 90_000 });
+  await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible({ timeout: 90_000 });
   await expect(screen.getByText('<donut-button profile=', { exact: false })).toBeVisible();
 
   // The address bar holds the link: reopening it shows the same page at its code, with nothing left to sign.
   const token = await browser.evaluate(() => location.hash.slice(1));
   await app.open(`/#${token}`);
-  await expect(screen.getByRole('heading', 'Your button')).toBeVisible();
+  await expect(screen.getByRole('heading', 'Your link and code')).toBeVisible();
   await expect(screen.getByRole('button', 'Sign with your wallet')).toBeHidden();
-  await screen.getByRole('button', 'Edit Accepts').tap();
+  await screen.getByRole('button', 'Edit Customize page').tap();
   await expect(screen.getByLabel('Name')).toHaveValue('E2E creator');
 
   await app.open(`/p#${token}`);
@@ -39,6 +39,7 @@ test('the dashboard opens the creator account', async ({ app, browser, screen })
 
 test('a creator can choose a passkey instead of a browser wallet', async ({ app, screen }) => {
   await app.open('/');
+  await screen.getByRole('button', 'Next').tap();
   await screen.getByRole('button', 'Next').tap();
   await screen.getByRole('button', 'Next').tap();
   await screen.getByRole('button', 'Passkey').tap();

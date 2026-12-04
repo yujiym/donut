@@ -11,7 +11,7 @@ import { HowItWorks } from './landing/HowItWorks';
 import { DEFAULT_LOOK, type Look } from './maker/look';
 import { LookFields } from './maker/LookFields';
 import { Preview } from './maker/Preview';
-import { type Draft, EMPTY_DRAFT, ProfileFields, differs, draftOf } from './maker/ProfileFields';
+import { CoinsFields, type Draft, EMPTY_DRAFT, PageFields, differs, draftOf } from './maker/ProfileFields';
 import { Result } from './maker/Result';
 import { Step } from './maker/Step';
 
@@ -38,7 +38,7 @@ export function Landing() {
   const kind = choice ?? (wallets.length ? 'browser' : 'passkey');
   const signedToken = useRef('');
   // A link opened from the address bar is already signed: it starts at its code.
-  const [step, setStep] = useState<1 | 2 | 3>(tokenFromHash() ? 3 : 1);
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(tokenFromHash() ? 4 : 1);
 
   // `/#how-it-works` (the other pages' footer): the section renders after the browser looked for it.
   useEffect(() => {
@@ -55,7 +55,7 @@ export function Landing() {
           signedToken.current = token;
           setSigned({ token, profile });
           setDraft(draftOf(profile));
-          setStep(3);
+          setStep(4);
           setError('');
         },
         () => setError('The link in this address is not a valid donut link.'),
@@ -123,7 +123,8 @@ export function Landing() {
   const chosen = (tokens ?? []).filter((t) => draft.tokens.includes(tokenKey(t)));
   const bySymbol = new Map<string, string[]>();
   for (const t of chosen) bySymbol.set(t.symbol, [...(bySymbol.get(t.symbol) ?? []), CHAIN_NAMES[String(t.chainId)] ?? String(t.chainId)]);
-  const acceptsSummary = [...[...bySymbol].map(([sym, chains]) => `${sym}: ${chains.join(', ')}`), draft.name.trim()].filter(Boolean).join(' · ');
+  const coinsSummary = [...[...bySymbol].map(([sym, chains]) => `${sym}: ${chains.join(', ')}`), draft.messages ? 'Messages' : ''].filter(Boolean).join(' · ');
+  const pageSummary = [draft.name.trim() || 'Anonymous creator', draft.bio.trim() && 'bio', draft.avatarUrl.trim() && 'avatar'].filter(Boolean).join(' · ');
   const lookSummary = look.kind === 'donut-button' ? `Button · ${look.label || 'icon only'}` : 'Inline form';
 
   return (
@@ -153,16 +154,20 @@ export function Landing() {
       </div>
 
       <section aria-labelledby="maker-title" className="pt-4">
-        <h2 id="maker-title" className="pb-3 text-lg">{signed ? 'Your tip button' : 'Make your tip button'}</h2>
-        <Step n={1} title="Accepts" icon={<span aria-hidden="true">🏛️</span>} summary={acceptsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
-          <ProfileFields draft={draft} setDraft={setDraft} tokens={tokens} moreOpen={!!(signed && (signed.profile.name || signed.profile.bio || signed.profile.avatarUrl))} />
+        <h2 id="maker-title" className="pb-3 text-lg">{signed ? 'Your tip page and button' : 'Make your tip page and button'}</h2>
+        <Step n={1} title="Coins" icon={<span aria-hidden="true">💰</span>} hint="The tokens and chains you take, and whether tippers can add a message." summary={coinsSummary} open={step === 1} done={step > 1 || !!signed} onOpen={() => setStep(1)}>
+          <CoinsFields draft={draft} setDraft={setDraft} tokens={tokens} />
           <NextButton onClick={() => setStep(2)} disabled={!draft.tokens.length} />
         </Step>
-        <Step n={2} title="Look" icon={<span aria-hidden="true">🎨</span>} summary={lookSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
-          <LookFields look={look} setLook={setLook} />
+        <Step n={2} title="Customize page" icon={<span aria-hidden="true">👤</span>} hint="Who tippers see on your tip page. The name also titles the tip form. All optional." summary={pageSummary} open={step === 2} done={step > 2 || !!signed} onOpen={() => setStep(2)}>
+          <PageFields draft={draft} setDraft={setDraft} />
           <NextButton onClick={() => setStep(3)} />
         </Step>
-        <Step n={3} title={signed && !changed ? 'Your button' : 'Sign'} icon={<span aria-hidden="true">✍️</span>} summary={signed && !changed ? 'Signed' : ''} open={step === 3} done={!!signed && !changed} onOpen={() => setStep(3)}>
+        <Step n={3} title="Customize button" icon={<span aria-hidden="true">🎨</span>} hint="How the button or inline form looks on your site. Not signed: change it any time." summary={lookSummary} open={step === 3} done={step > 3 || !!signed} onOpen={() => setStep(3)}>
+          <LookFields look={look} setLook={setLook} />
+          <NextButton onClick={() => setStep(4)} />
+        </Step>
+        <Step n={4} title={signed && !changed ? 'Your link and code' : 'Finalize'} icon={<span aria-hidden="true">✍️</span>} summary={signed && !changed ? 'Signed' : ''} open={step === 4} done={!!signed && !changed} onOpen={() => setStep(4)}>
           {changed && (
             <div className="grid gap-2">
               {signed && <p className="text-ui text-warn">Sign again to put your changes in the link.</p>}
