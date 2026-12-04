@@ -32,6 +32,8 @@ pnpm deploy                  # testnet: Worker donut-test on donut-test.0x7.sh
 pnpm deploy:mainnet          # mainnet: Worker donut on donut.0x7.sh
 ```
 
+CI deploys testnet on every push to `main` once checks and e2e pass (secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in the `testnet` environment). Mainnet is deployed by hand.
+
 Stack: Vite + React, Hono on Cloudflare Workers (no database), `@zerc20/wallet-sdk`, viem.
 
 ## License
