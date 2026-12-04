@@ -132,7 +132,8 @@ export function Landing() {
       <div className="grid justify-items-center gap-4 pt-8 pb-3 text-center">
         <img src="/donut.svg" alt="" width={80} height={80} />
         <div className="grid gap-1">
-          <h1 className="text-xl">Private tips, one link away.</h1>
+          <h1 className="text-2xl">Buy me a donut</h1>
+          <p className="font-semibold">Private tips, one link away.</p>
           <p className="text-ui text-muted">Put a tip button on your site, or share a link. Who gets paid stays hidden on chain.</p>
         </div>
       </div>

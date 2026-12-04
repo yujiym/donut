@@ -9,7 +9,7 @@ export function TipPage() {
   const { token, profile, error } = useProfile();
   if (error) return <main><p className="text-bad">{error}</p><p className="text-ui text-muted"><a href="/">donut</a></p></main>;
   if (!profile) return <main><Loading /></main>;
-  document.title = `Tip ${profile.name || 'a creator'} privately`;
+  document.title = profile.name ? `Buy ${profile.name} a donut` : 'Buy me a donut';
   const name = profile.name || 'this creator';
   return (
     <main className="flex min-h-dvh max-w-[880px] flex-col gap-0 px-5 pt-10 pb-6 max-sm:pt-6">

@@ -1,9 +1,15 @@
 import { cloudflare } from '@cloudflare/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
+import { siteFor } from './sites.ts';
 
-export default defineConfig({
-  plugins: [tailwindcss(), cloudflare()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    tailwindcss(),
+    cloudflare(),
+    // Link previews need absolute URLs: `%SITE_ORIGIN%` in index.html becomes the site this mode deploys to.
+    { name: 'site-origin', transformIndexHtml: (html) => html.replaceAll('%SITE_ORIGIN%', `https://${siteFor(mode).domain}`) },
+  ],
   // Our components are written for Preact. wagmi and react-query import `react`: they get Preact's compat layer.
   resolve: {
     alias: [
@@ -22,4 +28,4 @@ export default defineConfig({
   },
   worker: { format: 'es' },
   build: { target: 'es2023' },
-});
+}));

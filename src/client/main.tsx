@@ -18,7 +18,10 @@ function route() {
     location.replace(`/${location.hash}`);
     return null;
   }
-  if (path === '/dashboard') return <Dashboard />;
+  if (path === '/dashboard') {
+    document.title = 'Dashboard — donut';
+    return <Dashboard />;
+  }
   return <Landing />;
 }
 
