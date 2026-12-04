@@ -58,6 +58,12 @@ export async function connectWallet(connector: Connector): Promise<Wc> {
   if (current.connector?.uid !== connector.uid || current.status !== 'connected') {
     const connecting = connect(wagmiConfig, { connector });
     await (connector.type === 'walletConnect' ? connecting : withTimeout(connecting, CONNECT_TIMEOUT_MS));
+  } else if (connector.type !== 'walletConnect') {
+    // A reconnect only read `eth_accounts`. In the widget's iframe a wallet can answer that for donut's origin yet
+    // refuse to sign for the page around it (Rabby: 4100, "not authorized"), so ask once more: a wallet that already
+    // allows this page answers at once, one that does not shows its connect prompt.
+    const provider = (await connector.getProvider()) as { request: (a: { method: string }) => Promise<unknown> };
+    await withTimeout(provider.request({ method: 'eth_requestAccounts' }), CONNECT_TIMEOUT_MS);
   }
   const wc = await getWalletClient(wagmiConfig, { connector });
   return wc as Wc;

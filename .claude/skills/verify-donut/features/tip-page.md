@@ -1,12 +1,12 @@
 # Tip page
 
-`/p#<token>` shows a creator's signed profile ("✓ Signed by 0x…") and a "Buy <name> a donut" card. The page refuses links whose signature does not match the address they pay. Tips are priced in donuts: chips `🍩 ×1`, `×3`, `×5` (2, 6, 10 USDC; JPYC is 300 per donut) beside a free amount field, default ×1. With one browser wallet the tip button pays with it and "or use WalletConnect" is offered. Without a browser wallet the same button pays through WalletConnect. An encrypted message box shows only when the link carries a message key. The tip goes through wagmi and the zERC20 SDK.
+`/p#<token>` shows a creator's signed profile ("✓ Signed by 0x…") and a "Buy <name> a donut" card. The page refuses links whose signature does not match the address they pay. Tips are priced in donuts: chips `🍩 ×1`, `×3`, `×5` (2, 6, 10 USDC; JPYC is 300 per donut) beside a free amount field, default ×1. With one browser wallet the tip button pays with it and "or WalletConnect" is offered. Without a browser wallet the same button pays through WalletConnect. An encrypted message box shows only when the link carries a message key. The tip goes through wagmi and the zERC20 SDK.
 
 ## Sub-features
 
 - `tip-verify` refuses a link signed by another key with "This link was not signed by the account it pays".
-- `tip-no-wallet` with no browser wallet shows the creator, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` that pays through WalletConnect. The `use WalletConnect` link is hidden.
-- `tip-send` with a wallet shows `Tip 2 USDC` and `use WalletConnect`. Choosing `5 donuts, 10 USDC` makes it `Tip 10 USDC`. Tapping it runs the flow up to the balance check, "Your wallet holds 0 USDC: not enough for this tip."
+- `tip-no-wallet` with no browser wallet shows the creator, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` that pays through WalletConnect. The `WalletConnect` link is hidden.
+- `tip-send` with a wallet shows `Tip 2 USDC` and `WalletConnect`. Choosing `5 donuts, 10 USDC` makes it `Tip 10 USDC`. Tapping it runs the flow up to the balance check, "Your wallet holds 0 USDC: not enough for this tip."
 - `tip-amount` (not in the journey yet) types a non-donut amount in the `Amount in USDC` field, which shows the unusual-amount warning.
 - `tip-message` (not in the journey yet) needs `signedToken('creator', <msgKey>)`. It shows a `Message (optional)` box. The "encrypted so only the creator can read it" note shows only in the compact widget form. No form renders a "Your name (optional)" field.
 
@@ -23,8 +23,8 @@ Preconditions:
 - Baseline preconditions. Tokens come from `signedToken('creator')`. The forged one keeps the creator token's bytes except the last 64, which come from the `someone-else` token (the signature), re-encoded as base64url.
 
 - **Forged link.** Open `/p#<forged token>`. Run `$S run tip-page -- --target desktop --grep tip-verify`. The refusal text shows. Screenshot `tip-verify forged link refused`.
-- **No wallet.** Open `/p#<token>` with no wallet installed (`--grep tip-no-wallet`). The `E2E creator` heading, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` show, and `use WalletConnect` does not. Screenshot `tip-no-wallet creator shown, WalletConnect tip button`. Tapping it would open the WalletConnect modal, which the journey does not drive.
-- **Tip.** Install the `tipper` wallet and open `/p#<token>` (`--grep tip-send`). `Tip 2 USDC` and `use WalletConnect` show. Choose `5 donuts, 10 USDC`, and `Tip 10 USDC` is enabled. Screenshot `tip-send before tap…`. Tap it. The balance-check error shows. Screenshot `tip-send balance check refused`.
+- **No wallet.** Open `/p#<token>` with no wallet installed (`--grep tip-no-wallet`). The `E2E creator` heading, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` show, and `WalletConnect` does not. Screenshot `tip-no-wallet creator shown, WalletConnect tip button`. Tapping it would open the WalletConnect modal, which the journey does not drive.
+- **Tip.** Install the `tipper` wallet and open `/p#<token>` (`--grep tip-send`). `Tip 2 USDC` and `WalletConnect` show. Choose `5 donuts, 10 USDC`, and `Tip 10 USDC` is enabled. Screenshot `tip-send before tap…`. Tap it. The balance-check error shows. Screenshot `tip-send balance check refused`.
 
 ## Gotchas
 

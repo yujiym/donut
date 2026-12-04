@@ -66,6 +66,8 @@ export function errorText(e: unknown): string {
   if (/User rejected|denied/i.test(m)) return 'You declined it in your wallet.';
   // WalletConnect refuses, before the wallet sees it, a switch to a chain the session lacks (and the add that follows).
   if (/not approved for this session|request\(\) method: wallet_addEthereumChain/i.test(m)) return chainNotApprovedText('this network');
+  if ((e as { code?: number } | null)?.code === 4100 || /not been authorized by the user/i.test(m))
+    return 'Your wallet has not allowed this site yet. Press the button again and approve the connection in your wallet.';
   if (isRequestPending(e)) return 'A request from this page is already waiting in your wallet. Open it from the browser toolbar to answer it.';
   return m.split('\n')[0] ?? m;
 }
