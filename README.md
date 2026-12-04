@@ -25,7 +25,7 @@ node scripts/smoke-api.ts    # server check against the dev server (also prints 
 pnpm test && pnpm typecheck  # typecheck runs `cf workers types` first
 ```
 
-Deploy:
+Deploy (WalletConnect uses donut's Reown Cloud project, which allows only donut's domains and localhost; set `VITE_WC_PROJECT_ID` for another):
 
 ```sh
 pnpm deploy                  # testnet: Worker donut-test on donut-test.0x7.sh

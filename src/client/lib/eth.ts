@@ -1,14 +1,29 @@
 import { type Connector, createConfig, http, injected, useConnectors } from 'wagmi';
+import { walletConnect } from 'wagmi/connectors';
 import { connect, getAccount, getWalletClient } from 'wagmi/actions';
 import { type Address, type Chain, type PublicClient, type WalletClient, createPublicClient, http as viemHttp } from 'viem';
 import { arbitrum, arbitrumSepolia, base, baseSepolia, bsc, bscTestnet, mainnet, polygon, polygonAmoy, sepolia } from 'viem/chains';
 
 const CHAINS = [mainnet, base, arbitrum, bsc, polygon, sepolia, baseSepolia, arbitrumSepolia, bscTestnet, polygonAmoy] as const;
 
-/** Browser wallets: each one that announces itself (EIP-6963), and `window.ethereum` for one that does not. */
+/** donut's Reown Cloud project for WalletConnect. Public: Reown only serves it on the domains allowed there. */
+const WC_PROJECT_ID = import.meta.env.VITE_WC_PROJECT_ID ?? 'b1e44793205903098acf384e0e4bdc0a';
+
+/**
+ * Browser wallets: each one that announces itself (EIP-6963), and `window.ethereum` for one that does not.
+ * WalletConnect for tippers whose wallet is a phone app.
+ */
 export const wagmiConfig = createConfig({
   chains: CHAINS,
-  connectors: [injected()],
+  connectors: [
+    injected(),
+    ...(typeof window !== 'undefined'
+      ? [walletConnect({
+          projectId: WC_PROJECT_ID,
+          metadata: { name: 'donut', description: 'Private tips on zERC20', url: location.origin, icons: [`${location.origin}/donut.svg`] },
+        })]
+      : []),
+  ],
   transports: Object.fromEntries(CHAINS.map((c) => [c.id, http()])) as Record<(typeof CHAINS)[number]['id'], ReturnType<typeof http>>,
 });
 
@@ -26,6 +41,11 @@ export function useWallets(): readonly Connector[] {
   const announced = all.filter((c) => c.type === 'injected' && c.id !== 'injected');
   if (announced.length) return announced;
   return typeof window !== 'undefined' && window.ethereum ? all.filter((c) => c.id === 'injected') : [];
+}
+
+/** WalletConnect: offered to tippers next to their browser wallets. */
+export function useWalletConnect(): Connector | undefined {
+  return useConnectors().find((c) => c.type === 'walletConnect');
 }
 
 /** `connector` connected, as a viem client with its account. */
