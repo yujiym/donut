@@ -181,7 +181,7 @@ export function Landing() {
                 ) : (
                   <>
                     <button onClick={() => sign('passkey')} disabled={!!status || !draft.tokens.length}>Sign with passkey</button>
-                    <button className="chip px-3 py-1.5 text-ui" onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>
+                    <button className="chip" onClick={() => sign('create-passkey')} disabled={!!status || !draft.tokens.length}>
                       New passkey
                     </button>
                   </>
