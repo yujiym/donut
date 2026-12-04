@@ -56,7 +56,7 @@ Run it first whenever anything looks off: a blank page, a timeout, or an unexpec
 The harness is the repo's own `e2e` framework (`@e2e-dev/web`, headless Chromium, exact locators, no model). Journeys reuse `e2e/wallet.ts`:
 
 - `installWallet(browser, role)` injects an EIP-6963 wallet named "E2E Wallet". It signs with a fixed test key per role (`keccak256("donut-e2e/<role>")`, never funded), forwards reads to public Base Sepolia RPC, and rejects `eth_sendTransaction` with code 4001. Call it before `app.open`.
-- `signedToken(role)` builds a valid profile link (`name: "E2E creator"`, `84532:zUSDC`, amounts 1 and 5) without the UI.
+- `signedToken(role, msgKey?)` builds a valid profile link (`name: "E2E creator"`, `84532:zUSDC`, no message key by default) without the UI. A token is one base64url string: the binary payload followed by the 64-byte signature, with no `.`.
 
 ```sh
 $S run tip-page                       # all its tests, desktop + phone targets

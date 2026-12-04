@@ -1,19 +1,21 @@
 # Dashboard
 
-`/dashboard` lets a creator connect the wallet they signed their link with, sign once to unlock their private zERC20 account on this device, and see what they received (Received, one row per token; Recent tips), decrypted tip messages (Messages), and, on a row with a spendable balance, a `Withdraw` button that opens the withdrawal form under it. Passkey accounts get a recovery-phrase banner on top. The account menu (top right) holds the zERC20 ID and `Sign out`.
+`/dashboard` ("Open your dashboard") lets a creator open their account with the browser wallet they signed their link with, or with a passkey or its 24-word recovery phrase. A wallet signs once to unlock the private zERC20 account on this device. The page then shows what they received (Received, one row per token; Recent tips), decrypted tip messages (Messages), and, on a row with a spendable balance, a `Withdraw` button that opens the withdrawal form under it. Passkey and phrase accounts get a "Back up your recovery phrase" banner on top. The account menu (top right) holds the zERC20 ID, `Copy zERC20 ID`, `Make a button`, and `Sign out`.
 
 ## Sub-features
 
 - `dashboard-open` connects the wallet and signs, then shows the empty account: `Received` with "Nothing yet. Tips show here…", `Messages` with "No messages yet.", and no `Withdraw` button.
 - `dashboard-account` opens the account menu (button "Account <address>"): it shows "zERC20 ID zerc20id…", and `Sign out` returns to "Open your dashboard".
 - `dashboard-footer` follows the footer's `How it works` to `/#how-it-works`, which scrolls the top page to that section and is not read as a link token.
+- `dashboard-passkey` (unreachable: needs a WebAuthn authenticator with PRF) chooses `Passkey`, then `Open with passkey`. The backup banner's `Show` reveals 24 words.
+- `dashboard-phrase` (unreachable without a phrase from `dashboard-passkey`) chooses `Use recovery phrase`, pastes the 24 words, and `Open with recovery phrase` shows the same zERC20 ID.
 - `dashboard-received` (unreachable with test keys) lists tips under `Received` and `Recent tips`, with decrypted entries under `Messages`.
 - `dashboard-withdraw` (unreachable with test keys) opens the form from a row's `Withdraw`: `Amount` (or `Max`) and `Quote fee` get a fee quote, then `Withdraw <amount>`.
 
 ## How to get to it (user POV)
 
-- Open `/dashboard` directly.
-- Use the "Dashboard" link in the top page footer, or "dashboard" in the maker's result text.
+- Open `/dashboard` directly. The account choice defaults to `Browser wallet` when one is announced, otherwise `Passkey`.
+- Use the "Dashboard" link in the site footer (hidden on the dashboard itself), "dashboard" in the maker's result text, or "Back up its recovery phrase" after making a passkey account.
 
 ## Driving it with donut-verify
 

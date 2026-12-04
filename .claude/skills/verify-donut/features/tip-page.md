@@ -1,14 +1,14 @@
 # Tip page
 
-`/p#<token>` shows a creator's signed profile and lets a supporter tip with a browser wallet. The page refuses links whose signature does not match the address they pay. Without a wallet it explains how to tip. With one, it picks a preset or custom amount, an optional encrypted message, and sends the tip through wagmi and the zERC20 SDK.
+`/p#<token>` shows a creator's signed profile ("✓ Signed by 0x…") and a "Buy <name> a donut" card. The page refuses links whose signature does not match the address they pay. Tips are priced in donuts: chips `🍩 ×1`, `×3`, `×5` (2, 6, 10 USDC; JPYC is 300 per donut) beside a free amount field, default ×1. With one browser wallet the tip button pays with it and "or use WalletConnect" is offered. Without a browser wallet the same button pays through WalletConnect. An encrypted message box shows only when the link carries a message key. The tip goes through wagmi and the zERC20 SDK.
 
 ## Sub-features
 
 - `tip-verify` refuses a link signed by another key with "This link was not signed by the account it pays".
-- `tip-no-wallet` shows the creator and "Open this page in a browser with a wallet…" when there is no wallet.
-- `tip-send` with a wallet enables `Tip 1 USDC`. Tapping it runs the flow up to the balance check, "Your wallet holds 0 USDC: not enough for this tip."
-- `tip-amount` (not in the journey yet) uses `Other` to show an `Amount` field and the unusual-amount warning.
-- `tip-message` (not in the journey yet) uses `Message (optional)` and `Your name (optional)` to show the "encrypted so only the creator can read it" note.
+- `tip-no-wallet` with no browser wallet shows the creator, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` that pays through WalletConnect. The `use WalletConnect` link is hidden.
+- `tip-send` with a wallet shows `Tip 2 USDC` and `use WalletConnect`. Choosing `5 donuts, 10 USDC` makes it `Tip 10 USDC`. Tapping it runs the flow up to the balance check, "Your wallet holds 0 USDC: not enough for this tip."
+- `tip-amount` (not in the journey yet) types a non-donut amount in the `Amount in USDC` field, which shows the unusual-amount warning.
+- `tip-message` (not in the journey yet) needs `signedToken('creator', <msgKey>)`. It shows a `Message (optional)` box. The "encrypted so only the creator can read it" note shows only in the compact widget form. No form renders a "Your name (optional)" field.
 
 ## How to get to it (user POV)
 
@@ -20,14 +20,15 @@
 
 Preconditions:
 
-- Baseline preconditions. Tokens come from `signedToken('creator')`. The forged one joins the creator's payload with the `someone-else` signature.
+- Baseline preconditions. Tokens come from `signedToken('creator')`. The forged one keeps the creator token's bytes except the last 64, which come from the `someone-else` token (the signature), re-encoded as base64url.
 
-- **Forged link.** Open `/p#<payload>.<other signature>`. Run `$S run tip-page -- --target desktop --grep tip-verify`. The refusal text shows. Screenshot `tip-verify forged link refused`.
-- **No wallet.** Open `/p#<token>` with no wallet installed (`--grep tip-no-wallet`). `E2E creator` and the wallet hint show. Screenshot `tip-no-wallet creator shown, wallet hint`.
-- **Tip.** Install the `tipper` wallet and open `/p#<token>` (`--grep tip-send`). `Tip 1 USDC` is enabled. Screenshot `tip-send before tap…`. Tap it. The balance-check error shows. Screenshot `tip-send balance check refused`.
+- **Forged link.** Open `/p#<forged token>`. Run `$S run tip-page -- --target desktop --grep tip-verify`. The refusal text shows. Screenshot `tip-verify forged link refused`.
+- **No wallet.** Open `/p#<token>` with no wallet installed (`--grep tip-no-wallet`). The `E2E creator` heading, `Buy E2E creator a donut`, and an enabled `Tip 2 USDC` show, and `use WalletConnect` does not. Screenshot `tip-no-wallet creator shown, WalletConnect tip button`. Tapping it would open the WalletConnect modal, which the journey does not drive.
+- **Tip.** Install the `tipper` wallet and open `/p#<token>` (`--grep tip-send`). `Tip 2 USDC` and `use WalletConnect` show. Choose `5 donuts, 10 USDC`, and `Tip 10 USDC` is enabled. Screenshot `tip-send before tap…`. Tap it. The balance-check error shows. Screenshot `tip-send balance check refused`.
 
 ## Gotchas
 
 - `tip-send` cannot pass the balance check. The test keys hold 0 USDC and the test wallet refuses `eth_sendTransaction`. The thank-you screen ("Thank you! 🎉", "View transaction") is unverified by this skill. Say so instead of claiming it.
 - The amount buttons and the tip button wait for the zERC20 token list. "Could not reach zERC20: …" means the testnet is unreachable, not a UI bug.
-- The tip button's name includes amount and symbol (`Tip 5 USDC` after choosing `5 USDC`), and gains ` with <wallet>` when several wallets are announced.
+- The tip button's name includes amount and symbol (`Tip 10 USDC` after choosing `5 donuts, 10 USDC`). With several announced wallets it opens a picker of `Tip <amount> with <wallet>` buttons.
+- "Open this page in a browser with a wallet…" is effectively unreachable in a browser: the WalletConnect connector is always registered, so it stands in when no wallet is announced.

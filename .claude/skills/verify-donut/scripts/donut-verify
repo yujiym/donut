@@ -86,9 +86,12 @@ cmd_run() {
 cmd_smoke() {
   local p rid out; p="$(port)"
   rid="$(date +%Y%m%d-%H%M%S)-smoke"; out="$EVIDENCE/$rid"; mkdir -p "$out"
-  (cd "$ROOT" && node scripts/smoke-api.ts "http://localhost:$p") | tee "$out/smoke.txt"
+  local rc=0
+  (cd "$ROOT" && node scripts/smoke-api.ts "http://localhost:$p") | tee "$out/smoke.txt" || rc=$?
+  # Capture the badge even when a check failed, so the evidence shows what the route returned.
   curl -s -D "$out/badge.headers" -o "$out/badge.svg" "http://localhost:$p/badge.svg?text=verify%20run"
   echo "evidence: $out"
+  return "$rc"
 }
 
 cmd_down() {
