@@ -1,3 +1,4 @@
+import { SealCheck } from '../../components/SealCheck';
 import type { ComponentChildren } from 'preact';
 import { TOKEN_ICONS } from '../../lib/icons';
 
@@ -19,7 +20,7 @@ export function HowItWorks() {
             <span className="grid min-w-0 leading-tight">
               <span className="truncate text-ui font-semibold">Your name</span>
               <span className="truncate text-[10px] text-muted">
-                <span className="text-good">✓</span> Signed by you
+                <SealCheck className="text-good" /> Signed by you
               </span>
             </span>
           </div>
