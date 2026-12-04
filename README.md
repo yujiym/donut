@@ -2,6 +2,8 @@
 
 donut is like Buy Me a Coffee, but supporters pay privately with [zERC20](https://zerc20.io). Share a link or drop the widget on your site.
 
+[<img src="https://donut.0x7.sh/button.svg" alt="Buy me a donut!" height="36">](https://donut.0x7.sh/p#xxxxxxxx)
+
 Each tip lands at a fresh address only the creator can spend, so nobody can add up what a creator receives. Non-custodial and stateless: the server stores nothing. A creator's page is a link they sign (`/p#<token>`), and tip messages travel on chain, encrypted to the creator.
 
 - Link: `https://<host>/p#<token>` (made on the top page; the fragment never reaches the server)
