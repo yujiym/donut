@@ -12,12 +12,13 @@ export function RecentTips({ wallet }: { wallet: Wallet }) {
       <h2>Recent tips</h2>
       <ul className="m-0 grid list-none gap-1.5 p-0 text-ui">
         {tips.map((a) => (
-          <li key={a.id} className="flex gap-2">
-            <strong className="font-semibold">{donutBadge(payingSymbol(a.token), formatUnits(a.amount, a.token.decimals))}</strong>
-            <span>
+          // On a phone the date drops below as a whole, rather than each part wrapping in its own column.
+          <li key={a.id} className="flex flex-wrap items-baseline gap-x-2">
+            <strong className="font-semibold whitespace-nowrap">{donutBadge(payingSymbol(a.token), formatUnits(a.amount, a.token.decimals))}</strong>
+            <span className="whitespace-nowrap">
               {fmt(a.amount, a.token)} · {CHAIN_NAMES[String(a.token.chainId)] ?? a.token.chainId}
             </span>
-            <span className="ml-auto text-muted">{a.at?.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) ?? '…'}</span>
+            <span className="ml-auto whitespace-nowrap text-muted">{a.at?.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) ?? '…'}</span>
           </li>
         ))}
       </ul>

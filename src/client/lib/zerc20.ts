@@ -12,7 +12,8 @@ import { type Address, type Hex, type WalletClient, bytesToHex, concatHex, erc20
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
 import { type TipMessage, WRAP_CALLDATA_BYTES, deriveMsgKey, openTipMessage } from '../../shared/seal';
 import { api } from './api';
-import { ensureChain, publicClient } from './eth';
+import { chainById, ensureChain, publicClient } from './eth';
+import { chainNotApprovedText, isRequestPending, notEnoughText } from './walletHelp';
 import { authenticatePasskey, passkeyAccount, prfOutput, recoveryPhrase, seedFromPhrase, unlockPasskey } from './passkey';
 import { idbGet, idbSet, persistAt } from './idb';
 
@@ -62,6 +63,9 @@ export function errorText(e: unknown): string {
   }
   const m = e instanceof Error ? e.message : String(e);
   if (/User rejected|denied/i.test(m)) return 'You declined it in your wallet.';
+  // WalletConnect refuses, before the wallet sees it, a switch to a chain the session lacks (and the add that follows).
+  if (/not approved for this session|request\(\) method: wallet_addEthereumChain/i.test(m)) return chainNotApprovedText('this network');
+  if (isRequestPending(e)) return 'A request from this page is already waiting in your wallet. Open it from the browser toolbar to answer it.';
   return m.split('\n')[0] ?? m;
 }
 
@@ -160,7 +164,16 @@ export async function sendTip(opts: {
   const balance = native
     ? await pc.getBalance({ address: payer })
     : await pc.readContract({ address: token.underlying, abi: erc20Abi, functionName: 'balanceOf', args: [payer] });
-  if (balance < amount) throw new Error(`Your wallet holds ${fmt(balance, token)}: not enough for this tip.`);
+  if (balance < amount) {
+    const chain = chainById(token.chainId);
+    throw new Error(notEnoughText({
+      held: formatUnits(balance, token.decimals),
+      symbol: payingSymbol(token),
+      testnet: !!chain.testnet,
+      underlying: token.underlying,
+      chainName: CHAIN_NAMES[String(token.chainId)] ?? chain.name,
+    }));
+  }
 
   onStep('preparing');
   const tipper = await tipperWallet();
