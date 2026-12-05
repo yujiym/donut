@@ -1,5 +1,5 @@
 import { web } from '@e2e-dev/web';
-// The verify-donut skill's config (.claude/skills/verify-donut): it sits at the root because e2e resolves tests and --output from the config's folder.
+// The verify-donut skill's config (.agents/skills/verify-donut): it sits at the root because e2e resolves tests and --output from the config's folder.
 import type { E2EConfig } from 'e2e';
 
 // Verification runs drive a server that `donut-verify up` started on its own port. No `command`: e2e starts nothing,
@@ -14,7 +14,7 @@ const app = {
 } as const;
 
 export default {
-  tests: '.claude/skills/verify-donut/journeys/**/*.e2e.ts',
+  tests: '.agents/skills/verify-donut/journeys/**/*.e2e.ts',
   assertionTimeout: 30_000,
   workers: 1,
   targets: [

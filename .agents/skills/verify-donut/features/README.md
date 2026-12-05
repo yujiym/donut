@@ -1,6 +1,6 @@
 # donut verification map
 
-This directory is the maintained source for verifying donut's user-facing behavior. Read this index before driving the app, then use the matching feature file as the recipe. Every recipe runs through `.claude/skills/verify-donut/scripts/donut-verify` (written `$S` below) from the repo root.
+This directory is the maintained source for verifying donut's user-facing behavior. Read this index before driving the app, then use the matching feature file as the recipe. Every recipe runs through `.agents/skills/verify-donut/scripts/donut-verify` (written `$S` below) from the repo root.
 
 ## Baseline preconditions
 

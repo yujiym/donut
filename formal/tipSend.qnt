@@ -1,6 +1,6 @@
 // A tipper's payment, from the tip form's button to the chain: does a retry after an error ever pay twice?
 //
-// Code it models (sync commit and coverage: .claude/skills/verify-tip-send/SKILL.md):
+// Code it models (sync commit and coverage: .agents/skills/verify-tip-send/SKILL.md):
 // - src/client/components/TipForm.tsx `submit`: after an error the button is enabled again and the same form, with the
 //   same amount, sends again. A `TipPending` instead keeps the form `busy` (no new send) until `checkAgain` learns the
 //   wrap's outcome. "Tip again" on the thank-you card starts a new tip.
