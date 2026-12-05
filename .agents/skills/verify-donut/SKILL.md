@@ -10,7 +10,7 @@ donut is a stateless tipping site: a Worker (`src/worker/index.ts`) serves `/api
 Everything goes through one helper, run from the repo root:
 
 ```sh
-S=.claude/skills/verify-donut/scripts/donut-verify
+S=.agents/skills/verify-donut/scripts/donut-verify
 $S up [port]        # start a private dev server (default port 5181) and wait until it is usable
 $S doctor           # read-only: is this instance ours, alive, on testnet, on this checkout?
 $S run <journey...> [-- <e2e run flags>]   # drive journeys, save evidence

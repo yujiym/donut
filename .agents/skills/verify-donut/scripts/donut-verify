@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-SKILL="$ROOT/.claude/skills/verify-donut"
+SKILL="$ROOT/.agents/skills/verify-donut"
 STATE="$ROOT/.e2e/verify/state"          # removed by `down`
 EVIDENCE="$ROOT/.e2e/verify/evidence"    # kept by `down`
 DEFAULT_PORT=5181                         # never 5173: that is `pnpm dev`'s port, often another checkout's server
