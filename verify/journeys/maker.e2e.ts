@@ -1,8 +1,8 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { installWallet, isPhone, signedToken } from '../../../../e2e/wallet';
+import { installWallet, isPhone, signedToken } from '../../e2e/wallet';
 
-// Feature map: features/maker.md. Signing talks to the zERC20 testnet (registration, storage): allow 90 s.
+// Signing talks to the zERC20 testnet (registration, storage): allow 90 s.
 describe('maker on /', () => {
   test('maker-steps: messages sit with Coins, and Customize page previews the tip page header as it is typed', async ({ app, screen }) => {
     await app.open('/');
@@ -86,4 +86,9 @@ describe('maker on /', () => {
     expect(await browser.evaluate(() => location.pathname + location.hash)).toBe(`/#${token}`);
     await app.screenshot('maker-legacy-url redirected to the maker');
   });
+
+  // Not driven yet: listed so a run reports them as todo, not as verified.
+  test.todo("maker-resign: changing a field after signing shows 'Sign again to put your changes in the link.'");
+  test.todo("maker-no-wallet: with no wallet announced, step 4 defaults to the Passkey card; 'No browser wallet found' shows only after choosing Browser wallet");
+  test.todo("maker-passkey: unreachable here, needs a WebAuthn authenticator with PRF");
 });

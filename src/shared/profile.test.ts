@@ -82,4 +82,9 @@ describe('profile tokens', () => {
     const sig = await acct.signMessage({ message: profileMessage(b64urlEncode(payload)) });
     await expect(readToken(makeToken(b64urlEncode(payload), sig))).rejects.toThrow(/newer version/);
   });
+
+  it('keeps symbol codes append-only: links already signed must read the same', () => {
+    const codes = ['zUSDC', 'zJPYC', 'zETH', 'zBNB', 'zPOL'].map((sym) => b64urlDecode(encodePayload({ ...base, tokens: [`8453:${sym}`] }))[25]);
+    expect(codes).toEqual([1, 2, 3, 4, 5]);
+  });
 });

@@ -1,8 +1,8 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { isPhone, signedToken } from '../../../../e2e/wallet';
+import { isPhone, signedToken } from '../../e2e/wallet';
 
-// Feature map: features/widget.md. A third-party host page is faked by a route; w.js and the iframe are the real ones.
+// A third-party host page is faked by a route; w.js and the iframe are the real ones.
 const port = process.env.DONUT_VERIFY_PORT;
 const HOST = `http://127.0.0.1:${port}/__host`;
 
@@ -48,4 +48,7 @@ describe('embeddable widget w.js', () => {
     await expect(browser.frameLocator('donut-widget iframe').getByRole('button', '1 donut, 2 USDC')).toBeVisible();
     await app.screenshot('widget-inline form rendered');
   });
+
+  // Not driven yet: listed so a run reports them as todo, not as verified.
+  test.todo("widget-style: button attributes and --donut-* CSS variables (attributes win); public/w.js is the source of truth");
 });

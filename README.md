@@ -34,7 +34,7 @@ pnpm dev                     # runs cf dev on http://localhost:5173 (zERC20 test
 node scripts/smoke-api.ts    # server check against the dev server (also prints a signed test token)
 pnpm test && pnpm typecheck  # typecheck runs `cf workers types` first
 pnpm e2e                     # browser tests (desktop and phone); starts or reuses `pnpm dev`
-pnpm verify:tip-send         # model-checks the tip send flow (formal/tipSend.qnt): no double payment
+pnpm verify:tip-send         # model-checks the tip send flow (formal/tipSend.qnt): no double payment (needs Java)
 pnpm build && pnpm build:mainnet
 ```
 
@@ -42,7 +42,7 @@ WalletConnect uses donut's Reown Cloud project, which allows only donut's domain
 
 ```sh
 pnpm deploy                  # testnet: Worker donut-test on donut-test.0x7.sh
-pnpm deploy:mainnet          # mainnet: Worker donut on donut.0x7.sh
+DONUT_DEPLOY_MAINNET=yes pnpm deploy:mainnet   # mainnet: Worker donut on donut.0x7.sh
 ```
 
 CI deploys testnet on every push to `main` once the checks and e2e pass. It reads the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the `testnet` environment. Mainnet is deployed by hand.

@@ -1,9 +1,9 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { installWallet, isPhone, signedToken } from '../../../../e2e/wallet';
-import { b64urlDecode, b64urlEncode } from '../../../../src/shared/profile';
+import { installWallet, isPhone, signedToken } from '../../e2e/wallet';
+import { b64urlDecode, b64urlEncode } from '../../src/shared/profile';
 
-// Feature map: features/tip-page.md. Proof: a screenshot after every user-visible state, under <evidence>/.
+// Proof: a screenshot after every user-visible state, under <evidence>/.
 describe('tip page /p#<token>', () => {
   test('tip-verify: a link not signed by the account it pays is refused', async ({ app, browser, screen }) => {
     // A token is base64url(payload bytes + 64-byte signature): splice someone else's signature onto the creator's payload.
@@ -57,4 +57,9 @@ describe('tip page /p#<token>', () => {
     await expect(refused).toBeHidden();
     await app.screenshot('tip-coin-change Base Sepolia picked, error gone');
   });
+
+  // Not driven yet: listed so a run reports them as todo, not as verified.
+  test.todo("tip-amount: a non-donut amount in 'Amount in USDC' shows the unusual-amount warning");
+  test.todo("tip-message: signedToken('creator', <msgKey>) shows 'Message (optional)'; no form has a name field");
+  test.todo("tip-paid: unreachable here, the test keys hold 0 USDC and the test wallet refuses eth_sendTransaction: report the thank-you card as unverified");
 });

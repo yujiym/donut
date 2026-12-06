@@ -1,8 +1,8 @@
 import { describe, test } from '@e2e-dev/web';
 import { expect } from 'e2e';
-import { installWallet, isPhone } from '../../../../e2e/wallet';
+import { installWallet, isPhone } from '../../e2e/wallet';
 
-// Feature map: features/dashboard.md. Connecting signs once (seedFromSignature) and syncs from the zERC20 testnet.
+// Connecting signs once (seedFromSignature) and syncs from the zERC20 testnet.
 describe('dashboard', () => {
   test('dashboard-open: connecting the creator wallet opens the empty account: Received and Messages, no Withdraw', async ({ app, browser, screen }) => {
     await installWallet(browser, 'creator');
@@ -70,4 +70,10 @@ describe('dashboard', () => {
     await expect(screen.getByText('not a valid donut link', { exact: false })).toBeHidden();
     await app.screenshot('dashboard-footer how it works');
   });
+
+  // Not driven yet: listed so a run reports them as todo, not as verified.
+  test.todo("dashboard-passkey: unreachable here, needs a WebAuthn authenticator with PRF");
+  test.todo("dashboard-phrase: unreachable without a phrase from dashboard-passkey");
+  test.todo("dashboard-received: unreachable here, needs a real tip from a funded tipper and 10 to 20 min of screening: report as unverified");
+  test.todo("dashboard-withdraw: unreachable here for the same reason; Withdraw shows only on a row with a spendable balance");
 });

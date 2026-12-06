@@ -1,6 +1,6 @@
 // A tipper's payment, from the tip form's button to the chain: does a retry after an error ever pay twice?
 //
-// Code it models (sync commit and coverage: .agents/skills/verify-tip-send/SKILL.md):
+// Code it models (formal/tipSend.sync.test.ts fails when it changes; re-read this model, then update model-sync):
 // - src/client/components/TipForm.tsx `submit`: after an error the button is enabled again and the same form, with the
 //   same amount, sends again. A `TipPending` instead keeps the form `busy` (no new send) until `checkAgain` learns the
 //   wrap's outcome. "Tip again" on the thank-you card starts a new tip.
@@ -10,6 +10,7 @@
 // - viem `waitForTransactionReceipt`: gives up after 180 s (`timeout = 180_000`) and throws, while the transaction
 //   it waited for can still be mined.
 // Approve, wrap and every receipt wait are one step each here, as each is one awaited call in `sendTip`.
+// model-sync: 5bb343477cb3a64a
 module tipSend {
   type Phase = Idle | Approving | Wrapping | Waiting | Unconfirmed | Failed | Done
   // A wrap transaction once the tipper's wallet broadcast it.
