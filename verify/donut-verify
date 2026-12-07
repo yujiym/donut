@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
-SKILL="$ROOT/.agents/skills/verify-donut"
+DIR="$ROOT/verify"
 STATE="$ROOT/.e2e/verify/state"          # removed by `down`
 EVIDENCE="$ROOT/.e2e/verify/evidence"    # kept by `down`
 DEFAULT_PORT=5181                         # never 5173: that is `pnpm dev`'s port, often another checkout's server
@@ -65,9 +65,9 @@ cmd_run() {
   p="$(port)"; alive || die "instance not running; run 'donut-verify doctor'"
   while [ $# -gt 0 ]; do
     if [ "$1" = "--" ]; then shift; args=("$@"); break; fi
-    files+=("$SKILL/journeys/$1.e2e.ts"); [ -f "${files[-1]}" ] || die "no journey $1 (see $SKILL/journeys/)"; shift
+    files+=("$DIR/journeys/$1.e2e.ts"); [ -f "${files[-1]}" ] || die "no journey $1 (see $DIR/journeys/)"; shift
   done
-  [ ${#files[@]} -gt 0 ] || die "name at least one journey: $(cd "$SKILL/journeys" && ls | sed 's/.e2e.ts//' | tr '\n' ' ')"
+  [ ${#files[@]} -gt 0 ] || die "name at least one journey: $(cd "$DIR/journeys" && ls | sed 's/.e2e.ts//' | tr '\n' ' ')"
   rid="$(date +%Y%m%d-%H%M%S)-$(git -C "$ROOT" rev-parse --short HEAD)"
   out="$EVIDENCE/$rid"
   mkdir -p "$out"

@@ -197,7 +197,7 @@ We tested verification with `burnAddressOf` on testnet. The iframe can read the 
 ## token (`src/shared/profile.ts`)
 
 - The link is `/p#<token>`, where `token = base64url(payload ‖ 64-byte compact signature)` (EIP-2098). The payload is packed as bytes so links stay short: about 120 characters with no name, and 230 with a name, an English bio, messages, and four tokens. Japanese text costs 4 characters per character, so a long Japanese bio still makes a long link.
-- The payload starts with the version (1 byte), the flags (name, bio, avatar, message key), the address (20), and the token count. Each token follows as a LEB128 chainId and a 1-byte symbol code: `1` zUSDC, `2` zJPYC, `3` zETH, `4` zBNB, `5` zPOL. The codes are append-only, and `0` spells the symbol out. Then come the message key (32, if flagged) and the name, bio, and avatar URL without `https://` (each a LEB128 length plus UTF-8, if flagged). An unknown code or version reads as "from a newer version". Trailing or missing bytes read as malformed.
+- The byte layout is documented and tested in `src/shared/profile.ts`. Symbol codes are append-only. An unknown code or version reads as "from a newer version", and trailing or missing bytes read as malformed.
 - The creator's EOA signs `donut: my page\n<base64url(payload)>` with `personal_sign`. The page and the Worker recover the signer and reject any token whose address does not match. That check stops anyone in transit from swapping the message key or the accepted tokens.
 - The browser does not send the fragment after `#` to the server, so the operator does not even know whose page was opened.
 - An edit creates a new token. Old links stay valid and show the content as it was at signing.
@@ -211,7 +211,7 @@ We tested verification with `burnAddressOf` on testnet. The iframe can read the 
 | `s` | Product array: `{id, title, price, token, release: "confirmed" \| "approved", mode: "enc" \| "url", url?, sealed, kid}` | Added for Shop |
 | `exp` | Optional expiry. The system is stateless, so `exp` is the only way to expire tokens with old prices | Added for Shop |
 
-donut accepts tokens only up to 2200 characters (`MAX_TOKEN_LENGTH`, the same in w.js), just above the longest valid profile. Each product carries sealed data, so a few products reach the limit. If a token exceeds it, split products across tokens or revisit the limit.
+donut accepts tokens only up to 2200 characters (`MAX_TOKEN_LENGTH`; a test keeps w.js in step), just above the longest valid profile. Each product carries sealed data, so a few products reach the limit. If a token exceeds it, split products across tokens or revisit the limit.
 
 ## Tip amounts
 
