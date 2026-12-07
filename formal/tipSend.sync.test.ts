@@ -22,13 +22,20 @@ function modeledCodeHash(): string {
 }
 
 it('formal/tipSend.qnt was re-checked against the current tip send code', () => {
-  const recorded = read('formal/tipSend.qnt').match(/^\/\/ model-sync: ([0-9a-f]{16})$/m)?.[1];
+  const line = read('formal/tipSend.qnt').match(/^\/\/ model-sync: ([0-9a-f]{16})(.*)$/m);
+  const recorded = line?.[1];
   const actual = modeledCodeHash();
   expect(
     recorded,
     `The tip send code changed. Re-read formal/tipSend.qnt against it: each action must still be one awaited call the code
 makes, and a code change that the model no longer describes means changing the model, not the invariant. Never weaken
 noDoublePay, lower MAX_WRAPS or --max-steps, or drop an action to make it pass. Then run \`pnpm verify:tip-send\`, and
-set the line in formal/tipSend.qnt to: // model-sync: ${actual}`,
+set the line in formal/tipSend.qnt to: // model-sync: ${actual} <why the model still describes the code>`,
   ).toBe(actual);
+});
+
+it('the model-sync line says why the model still describes the code', () => {
+  const why = read('formal/tipSend.qnt').match(/^\/\/ model-sync: [0-9a-f]{16} (.*)$/m)?.[1] ?? '';
+  // A bare hash bump is what drifted in practice: say what changed and why no action or invariant had to.
+  expect(why.trim().split(/\s+/).length, 'add a reason after the hash').toBeGreaterThanOrEqual(5);
 });

@@ -10,7 +10,7 @@
 // - viem `waitForTransactionReceipt`: gives up after 180 s (`timeout = 180_000`) and throws, while the transaction
 //   it waited for can still be mined.
 // Approve, wrap and every receipt wait are one step each here, as each is one awaited call in `sendTip`.
-// model-sync: 5bb343477cb3a64a
+// model-sync: 5bb343477cb3a64a the chain-approval check and the balance text throw before any send (declined); pickToken only clears the error
 module tipSend {
   type Phase = Idle | Approving | Wrapping | Waiting | Unconfirmed | Failed | Done
   // A wrap transaction once the tipper's wallet broadcast it.

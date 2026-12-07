@@ -1,6 +1,6 @@
 # AGENTS.md
 
-donut takes private tips on zERC20: a Preact SPA (`src/client`) and a stateless Hono Worker (`src/worker`) on Cloudflare. [README.md](README.md) says what it does; [docs/design.md](docs/design.md) says why: the privacy promises, the link token, and what is planned.
+donut takes private tips on zERC20: a Preact SPA (`src/client`) and a stateless Hono Worker (`src/worker`) on Cloudflare. [README.md](README.md) says what it does.
 
 ```sh
 pnpm test && pnpm typecheck   # also runs the repo policy checks and the tip-model sync check
